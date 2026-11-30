@@ -1,4 +1,9 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import type { Ticket } from "@/src/lib/api/generated/model"
 
 interface TicketCardProps {
@@ -7,19 +12,13 @@ interface TicketCardProps {
 
 export function TicketCard({ ticket }: TicketCardProps) {
   return (
-    <Card size="sm" className="shadow-xs">
+    <Card size="sm">
       <CardHeader>
-        <CardTitle className="text-sm leading-snug font-medium text-card-foreground">
-          {ticket.title}
-        </CardTitle>
+        <CardTitle>{ticket.title}</CardTitle>
+        {ticket.description ? (
+          <CardDescription>{ticket.description}</CardDescription>
+        ) : null}
       </CardHeader>
-      {ticket.description ? (
-        <CardContent>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {ticket.description}
-          </p>
-        </CardContent>
-      ) : null}
     </Card>
   )
 }

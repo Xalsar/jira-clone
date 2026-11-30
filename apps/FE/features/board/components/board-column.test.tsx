@@ -46,7 +46,7 @@ describe("BoardColumn", () => {
       <BoardColumn
         status="DONE"
         label="Done"
-        accentClassName="bg-emerald-600"
+        accentClassName="bg-success"
         tickets={[]}
       />
     )

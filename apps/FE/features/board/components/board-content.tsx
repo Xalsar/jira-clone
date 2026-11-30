@@ -1,3 +1,11 @@
+import { AlertCircle } from "lucide-react"
+
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Ticket, TicketStatus } from "@/src/lib/api/generated/model"
@@ -22,7 +30,7 @@ const BOARD_COLUMNS: ReadonlyArray<{
   {
     status: "DONE",
     label: "Done",
-    accentClassName: "bg-emerald-600 dark:bg-emerald-400",
+    accentClassName: "bg-success",
   },
 ]
 
@@ -64,22 +72,18 @@ export function BoardContent({
 
   if (isError) {
     return (
-      <div
-        role="alert"
-        className="flex flex-col items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5"
-      >
-        <div className="space-y-1">
-          <h2 className="text-sm font-semibold text-foreground">
-            Could not load tickets
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Check that the backend API is running and try again.
-          </p>
-        </div>
-        <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-          Retry
-        </Button>
-      </div>
+      <Alert variant="destructive">
+        <AlertCircle />
+        <AlertTitle>Could not load tickets</AlertTitle>
+        <AlertDescription>
+          Check that the backend API is running and try again.
+        </AlertDescription>
+        <AlertAction>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            Retry
+          </Button>
+        </AlertAction>
+      </Alert>
     )
   }
 
