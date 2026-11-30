@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+.env
+*.tsbuildinfo
+.pnpm-store
+.DS_Store
+.plans
+apps/FE/.next
+apps/FE/out
+apps/FE/next-env.d.ts

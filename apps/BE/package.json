@@ -1,0 +1,38 @@
+{
+  "name": "BE",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "start": "node dist/server.js",
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "db:up": "sh -c 'if command -v podman-compose >/dev/null 2>&1; then podman-compose -f compose.yaml up -d; elif podman container exists jira-pg; then podman start jira-pg; else podman run -d --name jira-pg -e POSTGRES_USER=jira -e POSTGRES_PASSWORD=devpass -e POSTGRES_DB=jira -p 5432:5432 -v jira_pg_data:/var/lib/postgresql/data docker.io/library/postgres:17-alpine; fi'",
+    "db:down": "sh -c 'if command -v podman-compose >/dev/null 2>&1; then podman-compose -f compose.yaml down; else podman stop jira-pg; fi'",
+    "migrate": "prisma migrate dev",
+    "migrate:name": "prisma migrate dev --name",
+    "generate": "prisma generate",
+    "studio": "prisma studio",
+    "openapi": "tsx src/scripts/generate-openapi.ts",
+    "client:generate": "orval",
+    "seed": "tsx --env-file=.env src/scripts/seed.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@hono/zod-openapi": "^1.6.3",
+    "@prisma/client": "^6.19.3",
+    "hono": "^4.13.23",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "orval": "^8.24.0",
+    "prisma": "^6.19.3",
+    "tsx": "^4.0.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}

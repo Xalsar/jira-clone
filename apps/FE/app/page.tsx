@@ -1,0 +1,26 @@
+import { Board } from "@/containers/board/board"
+import { ThemeToggle } from "@/containers/theme-toggle"
+
+export default function HomePage() {
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b bg-card/60 backdrop-blur-xs">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+          <div>
+            <h1 className="text-lg font-semibold tracking-tight text-foreground">
+              Sprint board
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Read-only board view
+            </p>
+          </div>
+          <ThemeToggle />
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <Board />
+      </main>
+    </div>
+  )
+}
