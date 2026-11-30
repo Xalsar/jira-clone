@@ -1,5 +1,5 @@
-import { Board } from "@/containers/board/board"
-import { ThemeToggle } from "@/containers/theme-toggle"
+import { Board } from "@/features/board/board"
+import { ThemeToggle } from "@/features/theme/theme-toggle"
 
 export default function HomePage() {
   return (

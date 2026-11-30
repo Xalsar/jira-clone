@@ -12,7 +12,7 @@ export default defineConfig({
         "apps/BE/src/routes/**/*.ts",
         "apps/BE/src/schemas/**/*.ts",
         "apps/BE/src/services/**/*.ts",
-        "apps/FE/containers/**/*.{ts,tsx}",
+        "apps/FE/features/**/*.{ts,tsx}",
         "apps/FE/lib/**/*.ts",
         "apps/FE/providers/**/*.{ts,tsx}",
         "apps/FE/src/lib/api/fetcher.ts",

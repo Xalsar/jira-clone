@@ -12,8 +12,8 @@ description: Frontend structure preferences for this repo. Use when creating,
 ## 1. Keep components mostly presentational
 
 Prefer thin, stateless components that receive data and callbacks via props.
-Push state and data-fetching into hooks. Reserve a single stateful "container"
-for orchestrating a feature's hooks (e.g. `containers/board/board.tsx`).
+Push state and data-fetching into hooks. Reserve a single stateful feature entry
+component for orchestrating a feature's hooks (e.g. `features/board/board.tsx`).
 
 ## 2. One hook per feature/operation
 

@@ -25,13 +25,13 @@ Run from the repo root with `--filter`, or directly inside `apps/FE`:
 
 ## Layout & aliases
 
-- The `@/*` path alias maps to the FE root, **not** `src/`: `components/`, `containers/`, `hooks/`, `providers/`, `app/`, `lib/`.
-- `containers/<feature>/` holds a stateful container plus its `components/` and `hooks/` subdirectories (e.g. `containers/board/`).
+- The `@/*` path alias maps to the FE root, **not** `src/`: `components/`, `features/`, `hooks/`, `providers/`, `app/`, `lib/`.
+- `features/<feature>/` holds a stateful feature entry component plus its `components/` and `hooks/` subdirectories (e.g. `features/board/`, `features/theme/`).
 - Generated API types are imported from `@/src/lib/api/generated/model`.
 
 ## Frontend structure skills
 
-- The `fe-structure-preferences` skill (repo root `.agents/skills/`) and `component-layout` skill (`apps/FE/.agents/skills/`) govern component/hook structure: presentational components, one hook per operation, guard-clause presenters, and separation of `components/`, `containers/`, and `providers/`.
+- The `fe-structure-preferences` skill (repo root `.agents/skills/`) and `component-layout` skill (`apps/FE/.agents/skills/`) govern component/hook structure: presentational components, one hook per operation, guard-clause presenters, and separation of `components/`, `features/`, and `providers/`.
 
 ## OpenAPI dependency
 
