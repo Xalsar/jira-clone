@@ -1,20 +1,91 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core"
+
+let latestDndProps: {
+  id?: string
+  sensors?: unknown
+  onDragStart?: (event: DragStartEvent) => void
+  onDragCancel?: () => void
+  onDragEnd?: (event: DragEndEvent) => void
+} = {}
+
+vi.mock("@dnd-kit/core", () => ({
+  closestCorners: vi.fn(),
+  useDroppable: vi.fn(() => ({ isOver: false, setNodeRef: vi.fn() })),
+  useDraggable: vi.fn(() => ({
+    attributes: {},
+    listeners: {},
+    setNodeRef: vi.fn(),
+    isDragging: false,
+  })),
+  DndContext: ({
+    children,
+    id,
+    sensors,
+    onDragStart,
+    onDragCancel,
+    onDragEnd,
+  }: {
+    children: React.ReactNode
+    id?: string
+    sensors?: unknown
+    onDragStart?: (event: DragStartEvent) => void
+    onDragCancel?: () => void
+    onDragEnd?: (event: DragEndEvent) => void
+  }) => {
+    latestDndProps = { id, sensors, onDragStart, onDragCancel, onDragEnd }
+    return <div data-testid="dnd-context">{children}</div>
+  },
+  DragOverlay: ({ children }: { children?: React.ReactNode }) => (
+    <div data-testid="drag-overlay">{children}</div>
+  ),
+}))
 
 vi.mock("@/src/lib/api/generated/client", () => ({
   useGetTickets: vi.fn(),
 }))
 
+vi.mock("./hooks/use-board-dnd", () => ({
+  useBoardDnd: vi.fn(),
+}))
+
 import { useGetTickets } from "@/src/lib/api/generated/client"
 
 import { Board } from "./board"
+import { useBoardDnd } from "./hooks/use-board-dnd"
 
 const useGetTicketsMock = vi.mocked(useGetTickets)
+const useBoardDndMock = vi.mocked(useBoardDnd)
+
+const sampleTickets = [
+  {
+    id: "seed-1",
+    title: "Seeded ticket",
+    description: "From API",
+    status: "TODO" as const,
+    createdAt: "2026-11-29T12:00:00.000Z",
+    updatedAt: "2026-11-29T12:00:00.000Z",
+  },
+]
 
 describe("Board", () => {
+  const sensors = [] as ReturnType<typeof useBoardDnd>["sensors"]
+  const handleDragStart = vi.fn()
+  const handleDragCancel = vi.fn()
+  const handleDragEnd = vi.fn()
+
   beforeEach(() => {
     vi.clearAllMocks()
+    latestDndProps = {}
+    useBoardDndMock.mockReturnValue({
+      sensors,
+      activeTicket: null,
+      handleDragStart,
+      handleDragCancel,
+      handleDragEnd,
+    })
   })
 
   it("renders loading state while fetching tickets", () => {
@@ -47,18 +118,9 @@ describe("Board", () => {
     expect(mutate).toHaveBeenCalledTimes(1)
   })
 
-  it("renders fetched tickets across the board columns", () => {
+  it("renders fetched tickets across the board columns and wires DndContext props", () => {
     useGetTicketsMock.mockReturnValue({
-      data: [
-        {
-          id: "seed-1",
-          title: "Seeded ticket",
-          description: "From API",
-          status: "TODO",
-          createdAt: "2026-11-29T12:00:00.000Z",
-          updatedAt: "2026-11-29T12:00:00.000Z",
-        },
-      ],
+      data: sampleTickets,
       error: undefined,
       isLoading: false,
       mutate: vi.fn(),
@@ -69,5 +131,35 @@ describe("Board", () => {
     expect(screen.getByText("Seeded ticket")).toBeInTheDocument()
     expect(screen.getByText("No tickets in In progress")).toBeInTheDocument()
     expect(screen.getByText("No tickets in Done")).toBeInTheDocument()
+    expect(screen.getByTestId("drag-overlay")).toBeEmptyDOMElement()
+    expect(latestDndProps).toEqual({
+      id: "sprint-board-dnd",
+      sensors,
+      onDragStart: handleDragStart,
+      onDragCancel: handleDragCancel,
+      onDragEnd: handleDragEnd,
+    })
+  })
+
+  it("renders the active ticket in DragOverlay while dragging", () => {
+    useGetTicketsMock.mockReturnValue({
+      data: sampleTickets,
+      error: undefined,
+      isLoading: false,
+      mutate: vi.fn(),
+    } as unknown as ReturnType<typeof useGetTickets>)
+    useBoardDndMock.mockReturnValue({
+      sensors,
+      activeTicket: sampleTickets[0],
+      handleDragStart,
+      handleDragCancel,
+      handleDragEnd,
+    })
+
+    render(<Board />)
+
+    expect(screen.getByTestId("drag-overlay")).toHaveTextContent(
+      "Seeded ticket"
+    )
   })
 })

@@ -11,7 +11,7 @@ export default function HomePage() {
               Sprint board
             </h1>
             <p className="text-xs text-muted-foreground">
-              Read-only board view
+              Drag tickets between columns to update status
             </p>
           </div>
           <ThemeToggle />

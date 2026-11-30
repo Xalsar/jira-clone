@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 
-import { TicketSchema, TicketStatusSchema } from "./ticket.js"
+import {
+  ErrorResponseSchema,
+  TicketIdParamsSchema,
+  TicketSchema,
+  TicketStatusSchema,
+  UpdateTicketStatusSchema,
+} from "./ticket.js"
 
 describe("TicketStatusSchema", () => {
   it("accepts valid statuses", () => {
@@ -11,6 +17,34 @@ describe("TicketStatusSchema", () => {
 
   it("rejects unknown statuses", () => {
     expect(TicketStatusSchema.safeParse("ARCHIVED").success).toBe(false)
+  })
+})
+
+describe("TicketIdParamsSchema", () => {
+  it("accepts non-empty ids and rejects empty strings", () => {
+    expect(TicketIdParamsSchema.parse({ id: "ticket-1" })).toEqual({
+      id: "ticket-1",
+    })
+    expect(TicketIdParamsSchema.safeParse({ id: "" }).success).toBe(false)
+  })
+})
+
+describe("UpdateTicketStatusSchema", () => {
+  it("validates status update payloads", () => {
+    expect(UpdateTicketStatusSchema.parse({ status: "DONE" })).toEqual({
+      status: "DONE",
+    })
+    expect(
+      UpdateTicketStatusSchema.safeParse({ status: "INVALID" }).success
+    ).toBe(false)
+  })
+})
+
+describe("ErrorResponseSchema", () => {
+  it("validates error payloads", () => {
+    expect(ErrorResponseSchema.parse({ error: "Ticket not found" })).toEqual({
+      error: "Ticket not found",
+    })
   })
 })
 

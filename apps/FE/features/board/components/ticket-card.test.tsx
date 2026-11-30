@@ -28,4 +28,15 @@ describe("TicketCard", () => {
     expect(screen.getByText("Implement board view")).toBeInTheDocument()
     expect(screen.queryByText("Render three columns")).not.toBeInTheDocument()
   })
+
+  it("applies dragging and overlay visual classes when active", () => {
+    const { container, rerender } = render(
+      <TicketCard ticket={baseTicket} isDragging />
+    )
+
+    expect(container.firstChild).toHaveClass("opacity-40")
+
+    rerender(<TicketCard ticket={baseTicket} isOverlay />)
+    expect(container.firstChild).toHaveClass("cursor-grabbing")
+  })
 })

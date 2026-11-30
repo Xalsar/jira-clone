@@ -4,6 +4,30 @@ export const TicketStatusSchema = z
   .enum(["TODO", "IN_PROGRESS", "DONE"])
   .openapi("TicketStatus")
 
+export const TicketIdParamsSchema = z
+  .object({
+    id: z
+      .string()
+      .min(1)
+      .openapi({
+        param: { name: "id", in: "path" },
+        example: "seed-ticket-1",
+      }),
+  })
+  .openapi("TicketIdParams")
+
+export const UpdateTicketStatusSchema = z
+  .object({
+    status: TicketStatusSchema,
+  })
+  .openapi("UpdateTicketStatus")
+
+export const ErrorResponseSchema = z
+  .object({
+    error: z.string().openapi({ example: "Ticket not found" }),
+  })
+  .openapi("ErrorResponse")
+
 export const TicketSchema = z
   .object({
     id: z.string().openapi({ example: "seed-ticket-1" }),

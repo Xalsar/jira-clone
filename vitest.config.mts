@@ -8,6 +8,7 @@ export default defineConfig({
       reporter: ["text", "html", "lcov"],
       include: [
         "apps/BE/src/app.ts",
+        "apps/BE/src/mappers/**/*.ts",
         "apps/BE/src/middleware/**/*.ts",
         "apps/BE/src/routes/**/*.ts",
         "apps/BE/src/schemas/**/*.ts",

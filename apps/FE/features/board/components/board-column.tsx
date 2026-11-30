@@ -1,9 +1,13 @@
+"use client"
+
+import { useDroppable } from "@dnd-kit/core"
+
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty"
 import { cn } from "@/lib/utils"
 import type { Ticket, TicketStatus } from "@/src/lib/api/generated/model"
 
-import { TicketCard } from "./ticket-card"
+import { DraggableTicketCard } from "./draggable-ticket-card"
 
 export interface BoardColumnProps {
   status: TicketStatus
@@ -19,11 +23,19 @@ export function BoardColumn({
   tickets,
 }: BoardColumnProps) {
   const headingId = `column-${status.toLowerCase()}`
+  const { isOver, setNodeRef } = useDroppable({
+    id: status,
+  })
 
   return (
     <section
+      ref={setNodeRef}
       aria-labelledby={headingId}
-      className="flex min-h-80 flex-col rounded-xl border bg-muted/45 p-3.5"
+      data-over={isOver || undefined}
+      className={cn(
+        "flex min-h-80 flex-col rounded-xl border bg-muted/45 p-3.5 transition-colors",
+        isOver && "border-primary/50 bg-accent/70 ring-2 ring-ring/30"
+      )}
     >
       <div className="mb-3 flex items-center justify-between gap-2 px-0.5">
         <div className="flex items-center gap-2">
@@ -50,7 +62,7 @@ export function BoardColumn({
         <ul className="flex flex-col gap-2.5">
           {tickets.map((ticket) => (
             <li key={ticket.id}>
-              <TicketCard ticket={ticket} />
+              <DraggableTicketCard ticket={ticket} />
             </li>
           ))}
         </ul>

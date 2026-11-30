@@ -10,13 +10,40 @@ import type {
   SWRConfiguration
 } from 'swr';
 
+import useSWRMutation from 'swr/mutation';
 import type {
-  Ticket
+  SWRMutationConfiguration
+} from 'swr/mutation';
+
+import type {
+  ErrorResponse,
+  Ticket,
+  UpdateTicketStatus
 } from './model';
 
 import { apiFetch } from '../fetcher';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+  const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
  export const getGetTicketsUrl = () => {
@@ -55,6 +82,55 @@ export const useGetTickets = <TError = unknown>(
   const swrFn = () => getTickets(requestOptions)
 
   const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+
+export const getUpdateTicketStatusUrl = (id: string,) => {
+
+
+
+
+  return `/tickets/${id}/status`
+}
+
+export const updateTicketStatus = async (id: string,
+    updateTicketStatusBody: UpdateTicketStatus, options?: Parameters<typeof apiFetch>[1]): Promise<Ticket> => {
+
+  return apiFetch<Ticket>(getUpdateTicketStatusUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateTicketStatusBody)
+  }
+);}
+
+
+
+
+export const getUpdateTicketStatusMutationFetcher = (id: string, options?: SecondParameter<typeof apiFetch>) => {
+  return (_: Key, { arg }: { arg: UpdateTicketStatus }) => {
+    return updateTicketStatus(id, arg, options);
+  }
+}
+export const getUpdateTicketStatusMutationKey = (id: string,) => [`/tickets/${id}/status`] as const;
+
+export type UpdateTicketStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateTicketStatus>>>
+
+export const useUpdateTicketStatus = <TError = ErrorResponse>(
+  id: string, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof updateTicketStatus>>, TError, Key, UpdateTicketStatus, Awaited<ReturnType<typeof updateTicketStatus>>> & { swrKey?: string }, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+  const {swr: swrOptions, request: requestOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getUpdateTicketStatusMutationKey(id);
+  const swrFn = getUpdateTicketStatusMutationFetcher(id, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
 
   return {
     swrKey,

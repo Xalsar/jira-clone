@@ -1,9 +1,23 @@
 import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+vi.mock("@dnd-kit/core", () => ({
+  useDroppable: vi.fn(),
+  useDraggable: vi.fn(() => ({
+    attributes: {},
+    listeners: {},
+    setNodeRef: vi.fn(),
+    isDragging: false,
+  })),
+}))
+
+import { useDroppable } from "@dnd-kit/core"
 
 import type { Ticket } from "@/src/lib/api/generated/model"
 
 import { BoardColumn } from "./board-column"
+
+const useDroppableMock = vi.mocked(useDroppable)
 
 const tickets: Ticket[] = [
   {
@@ -25,6 +39,14 @@ const tickets: Ticket[] = [
 ]
 
 describe("BoardColumn", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    useDroppableMock.mockReturnValue({
+      isOver: false,
+      setNodeRef: vi.fn(),
+    } as unknown as ReturnType<typeof useDroppable>)
+  })
+
   it("renders heading, count badge, and all tickets", () => {
     render(
       <BoardColumn
@@ -35,6 +57,7 @@ describe("BoardColumn", () => {
       />
     )
 
+    expect(useDroppableMock).toHaveBeenCalledWith({ id: "TODO" })
     expect(screen.getByRole("region", { name: "Todo" })).toBeInTheDocument()
     expect(screen.getByLabelText("2 tickets")).toHaveTextContent("2")
     expect(screen.getByText("First task")).toBeInTheDocument()
@@ -53,5 +76,26 @@ describe("BoardColumn", () => {
 
     expect(screen.getByLabelText("0 tickets")).toHaveTextContent("0")
     expect(screen.getByText("No tickets in Done")).toBeInTheDocument()
+  })
+
+  it("marks the column when a dragged card hovers over it", () => {
+    useDroppableMock.mockReturnValue({
+      isOver: true,
+      setNodeRef: vi.fn(),
+    } as unknown as ReturnType<typeof useDroppable>)
+
+    render(
+      <BoardColumn
+        status="IN_PROGRESS"
+        label="In progress"
+        accentClassName="bg-info"
+        tickets={[]}
+      />
+    )
+
+    expect(screen.getByRole("region", { name: "In progress" })).toHaveAttribute(
+      "data-over",
+      "true"
+    )
   })
 })
