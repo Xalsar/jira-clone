@@ -7,8 +7,8 @@ import {
 } from "@/src/lib/api/generated/client"
 import type { CreateTicket, Ticket } from "@/src/lib/api/generated/model"
 
-import { getColumnLabel } from "../lib/board-columns"
-import { sortTickets } from "../lib/ticket-order"
+import { getColumnLabel } from "@/lib/ticket-columns"
+import { sortTickets } from "@/lib/ticket-order"
 
 const CREATE_TICKET_ERROR_MESSAGE =
   "Check your connection and try again. Your draft is still here."

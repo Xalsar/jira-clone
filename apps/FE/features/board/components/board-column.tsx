@@ -23,6 +23,7 @@ export interface BoardColumnProps {
   accentClassName: string
   tickets: Ticket[]
   onAddTicket: (status: TicketStatus) => void
+  onSelectTicket: (ticketId: string) => void
 }
 
 export function BoardColumn({
@@ -31,6 +32,7 @@ export function BoardColumn({
   accentClassName,
   tickets,
   onAddTicket,
+  onSelectTicket,
 }: BoardColumnProps) {
   const headingId = `column-${status.toLowerCase()}`
   const { isOver, setNodeRef } = useDroppable({
@@ -96,7 +98,10 @@ export function BoardColumn({
           <ul className="flex flex-col gap-2.5">
             {tickets.map((ticket) => (
               <li key={ticket.id}>
-                <DraggableTicketCard ticket={ticket} />
+                <DraggableTicketCard
+                  ticket={ticket}
+                  onSelectTicket={onSelectTicket}
+                />
               </li>
             ))}
           </ul>

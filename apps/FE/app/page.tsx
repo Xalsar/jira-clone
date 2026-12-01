@@ -1,8 +1,10 @@
 import { AuthGate } from "@/features/auth/auth-gate"
 import { UserMenu } from "@/features/auth/user-menu"
 import { Board } from "@/features/board/board"
-import { NewTicketTrigger } from "@/features/board/store/new-ticket-trigger"
+import { CreateTicket } from "@/features/create-ticket/create-ticket"
+import { NewTicketTrigger } from "@/features/create-ticket/store/new-ticket-trigger"
 import { ThemeToggle } from "@/features/theme/theme-toggle"
+import { TicketDetail } from "@/features/ticket-detail/ticket-detail"
 
 export default function HomePage() {
   return (
@@ -28,6 +30,8 @@ export default function HomePage() {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <AuthGate>
           <Board />
+          <CreateTicket />
+          <TicketDetail />
         </AuthGate>
       </main>
     </div>

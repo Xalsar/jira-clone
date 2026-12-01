@@ -19,7 +19,8 @@ import type {
   CreateTicket,
   ErrorResponse,
   MoveTicket,
-  Ticket
+  Ticket,
+  UpdateTicket
 } from './model';
 
 import { apiFetch } from '../fetcher';
@@ -178,6 +179,55 @@ export const useMoveTicket = <TError = ErrorResponse>(
 
   const swrKey = swrOptions?.swrKey ?? getMoveTicketMutationKey(id);
   const swrFn = getMoveTicketMutationFetcher(id, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+
+export const getUpdateTicketUrl = (id: string,) => {
+
+
+
+
+  return `/tickets/${id}`
+}
+
+export const updateTicket = async (id: string,
+    updateTicketBody: UpdateTicket, options?: Parameters<typeof apiFetch>[1]): Promise<Ticket> => {
+
+  return apiFetch<Ticket>(getUpdateTicketUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateTicketBody)
+  }
+);}
+
+
+
+
+export const getUpdateTicketMutationFetcher = (id: string, options?: SecondParameter<typeof apiFetch>) => {
+  return (_: Key, { arg }: { arg: UpdateTicket }) => {
+    return updateTicket(id, arg, options);
+  }
+}
+export const getUpdateTicketMutationKey = (id: string,) => [`/tickets/${id}`] as const;
+
+export type UpdateTicketMutationResult = NonNullable<Awaited<ReturnType<typeof updateTicket>>>
+
+export const useUpdateTicket = <TError = ErrorResponse>(
+  id: string, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof updateTicket>>, TError, Key, UpdateTicket, Awaited<ReturnType<typeof updateTicket>>> & { swrKey?: string }, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+  const {swr: swrOptions, request: requestOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getUpdateTicketMutationKey(id);
+  const swrFn = getUpdateTicketMutationFetcher(id, requestOptions);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions)
 

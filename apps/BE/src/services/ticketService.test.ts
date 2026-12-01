@@ -5,6 +5,7 @@ vi.mock("../lib/prisma.js", () => ({
     ticket: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
+      findUnique: vi.fn(),
       create: vi.fn(),
       updateManyAndReturn: vi.fn(),
     },
@@ -12,10 +13,16 @@ vi.mock("../lib/prisma.js", () => ({
 }))
 
 import { prisma } from "../lib/prisma.js"
-import { createTicket, listTickets, moveTicket } from "./ticketService.js"
+import {
+  createTicket,
+  listTickets,
+  moveTicket,
+  updateTicket,
+} from "./ticketService.js"
 
 const findManyMock = vi.mocked(prisma.ticket.findMany)
 const findFirstMock = vi.mocked(prisma.ticket.findFirst)
+const findUniqueMock = vi.mocked(prisma.ticket.findUnique)
 const createMock = vi.mocked(prisma.ticket.create)
 const updateManyAndReturnMock = vi.mocked(prisma.ticket.updateManyAndReturn)
 
@@ -82,7 +89,7 @@ describe("ticketService.createTicket", () => {
     vi.clearAllMocks()
   })
 
-  it("places a new ticket at the top of a populated column and trims fields", async () => {
+  it("places a new ticket at the top of a populated column", async () => {
     const createdAt = new Date("2026-12-01T10:00:00.000Z")
     const updatedAt = new Date("2026-12-01T10:00:00.000Z")
 
@@ -98,8 +105,8 @@ describe("ticketService.createTicket", () => {
     })
 
     const result = await createTicket({
-      title: "  New ticket  ",
-      description: "  Details  ",
+      title: "New ticket",
+      description: "Details",
       status: "IN_PROGRESS",
     })
 
@@ -127,7 +134,7 @@ describe("ticketService.createTicket", () => {
     })
   })
 
-  it("generates an initial position in an empty column and normalizes blank description to null", async () => {
+  it("generates an initial position in an empty column and defaults omitted description to null", async () => {
     const timestamp = new Date("2026-12-01T10:00:00.000Z")
 
     findFirstMock.mockResolvedValue(null)
@@ -143,7 +150,6 @@ describe("ticketService.createTicket", () => {
 
     const result = await createTicket({
       title: "First in column",
-      description: "   ",
       status: "TODO",
     })
 
@@ -209,5 +215,154 @@ describe("ticketService.moveTicket", () => {
     })
 
     expect(result).toBeNull()
+  })
+})
+
+describe("ticketService.updateTicket", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("updates title and nullable description directly", async () => {
+    const createdAt = new Date("2026-11-29T10:00:00.000Z")
+    const updatedAt = new Date("2026-12-01T12:00:00.000Z")
+
+    findUniqueMock.mockResolvedValue({
+      id: "t-1",
+      title: "Old title",
+      description: "Old details",
+      status: "TODO",
+      position: "i0",
+      createdAt,
+      updatedAt: createdAt,
+    })
+    updateManyAndReturnMock.mockResolvedValue([
+      {
+        id: "t-1",
+        title: "New title",
+        description: null,
+        status: "TODO",
+        position: "i0",
+        createdAt,
+        updatedAt,
+      },
+    ])
+
+    const result = await updateTicket("t-1", {
+      title: "New title",
+      description: null,
+    })
+
+    expect(updateManyAndReturnMock).toHaveBeenCalledWith({
+      where: { id: "t-1" },
+      data: {
+        title: "New title",
+        description: null,
+      },
+    })
+    expect(result).toEqual({
+      id: "t-1",
+      title: "New title",
+      description: null,
+      status: "TODO",
+      position: "i0",
+      createdAt: "2026-11-29T10:00:00.000Z",
+      updatedAt: "2026-12-01T12:00:00.000Z",
+    })
+  })
+
+  it("updates description and moves ticket to top of target column when status changes", async () => {
+    const createdAt = new Date("2026-11-29T10:00:00.000Z")
+    const updatedAt = new Date("2026-12-01T13:00:00.000Z")
+
+    findUniqueMock.mockResolvedValue({
+      id: "t-1",
+      title: "Existing",
+      description: null,
+      status: "TODO",
+      position: "i1",
+      createdAt,
+      updatedAt: createdAt,
+    })
+    findFirstMock.mockResolvedValue({ position: "i0" } as never)
+    updateManyAndReturnMock.mockResolvedValue([
+      {
+        id: "t-1",
+        title: "Existing",
+        description: "Added notes",
+        status: "IN_PROGRESS",
+        position: "hz",
+        createdAt,
+        updatedAt,
+      },
+    ])
+
+    const result = await updateTicket("t-1", {
+      description: "Added notes",
+      status: "IN_PROGRESS",
+    })
+
+    expect(findFirstMock).toHaveBeenCalledWith({
+      where: { status: "IN_PROGRESS" },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+      select: { position: true },
+    })
+    expect(updateManyAndReturnMock).toHaveBeenCalledWith({
+      where: { id: "t-1" },
+      data: {
+        description: "Added notes",
+        status: "IN_PROGRESS",
+        position: "hz",
+      },
+    })
+    expect(result?.status).toBe("IN_PROGRESS")
+    expect(result?.position).toBe("hz")
+  })
+
+  it("returns the existing ticket without writing when status is unchanged and no other field is set", async () => {
+    const timestamp = new Date("2026-11-29T10:00:00.000Z")
+
+    findUniqueMock.mockResolvedValue({
+      id: "t-1",
+      title: "Same status",
+      description: null,
+      status: "TODO",
+      position: "i0",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    })
+
+    const result = await updateTicket("t-1", { status: "TODO" })
+
+    expect(findFirstMock).not.toHaveBeenCalled()
+    expect(updateManyAndReturnMock).not.toHaveBeenCalled()
+    expect(result).toEqual({
+      id: "t-1",
+      title: "Same status",
+      description: null,
+      status: "TODO",
+      position: "i0",
+      createdAt: "2026-11-29T10:00:00.000Z",
+      updatedAt: "2026-11-29T10:00:00.000Z",
+    })
+  })
+
+  it("returns null when the ticket does not exist or disappears before update", async () => {
+    findUniqueMock.mockResolvedValue(null)
+    expect(await updateTicket("missing-id", { title: "Updated" })).toBeNull()
+    expect(updateManyAndReturnMock).not.toHaveBeenCalled()
+
+    const timestamp = new Date("2026-11-29T10:00:00.000Z")
+    findUniqueMock.mockResolvedValue({
+      id: "t-gone",
+      title: "Old",
+      description: null,
+      status: "TODO",
+      position: "i0",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    })
+    updateManyAndReturnMock.mockResolvedValue([])
+    expect(await updateTicket("t-gone", { title: "Updated" })).toBeNull()
   })
 })

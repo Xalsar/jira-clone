@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -13,7 +13,6 @@ describe("CreateTicketDialog", () => {
     render(
       <CreateTicketDialog
         open
-        formKey={1}
         defaultStatus="TODO"
         isSubmitting={false}
         submitError={null}
@@ -27,16 +26,18 @@ describe("CreateTicketDialog", () => {
 
     expect(onSubmit).not.toHaveBeenCalled()
     expect(
-      screen.getByText("Enter a title before creating the ticket.")
+      await screen.findByText("Enter a title before creating the ticket.")
     ).toBeInTheDocument()
 
     const titleInput = screen.getByLabelText("Title")
     expect(titleInput).toHaveFocus()
 
     await user.type(titleInput, "  Build ticket dialog  ")
-    expect(
-      screen.queryByText("Enter a title before creating the ticket.")
-    ).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Enter a title before creating the ticket.")
+      ).not.toBeInTheDocument()
+    })
 
     await user.type(
       screen.getByLabelText(/Description/),
@@ -45,21 +46,22 @@ describe("CreateTicketDialog", () => {
     await user.click(screen.getByRole("button", { name: "In progress" }))
     await user.click(screen.getByRole("button", { name: "Create ticket" }))
 
-    expect(onSubmit).toHaveBeenCalledWith({
-      title: "Build ticket dialog",
-      description: "Uses Base UI primitives",
-      status: "IN_PROGRESS",
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith({
+        title: "Build ticket dialog",
+        description: "Uses Base UI primitives",
+        status: "IN_PROGRESS",
+      })
     })
   })
 
-  it("submits with null description via Cmd+Enter and respects defaultStatus", async () => {
+  it("submits with null description via Cmd+Enter and resets defaults when reopened", async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn().mockResolvedValue(undefined)
 
-    render(
+    const { rerender } = render(
       <CreateTicketDialog
         open
-        formKey={2}
         defaultStatus="DONE"
         isSubmitting={false}
         submitError={null}
@@ -73,11 +75,43 @@ describe("CreateTicketDialog", () => {
     await user.type(titleInput, "Shipped item")
     fireEvent.keyDown(titleInput, { key: "Enter", metaKey: true })
 
-    expect(onSubmit).toHaveBeenCalledWith({
-      title: "Shipped item",
-      description: null,
-      status: "DONE",
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith({
+        title: "Shipped item",
+        description: null,
+        status: "DONE",
+      })
     })
+
+    // Reopen with a different defaultStatus -> form resets cleanly
+    rerender(
+      <CreateTicketDialog
+        open={false}
+        defaultStatus="DONE"
+        isSubmitting={false}
+        submitError={null}
+        onOpenChange={vi.fn()}
+        onSubmit={onSubmit}
+        onClearSubmitError={vi.fn()}
+      />
+    )
+    rerender(
+      <CreateTicketDialog
+        open
+        defaultStatus="IN_PROGRESS"
+        isSubmitting={false}
+        submitError={null}
+        onOpenChange={vi.fn()}
+        onSubmit={onSubmit}
+        onClearSubmitError={vi.fn()}
+      />
+    )
+
+    expect(screen.getByLabelText("Title")).toHaveValue("")
+    expect(screen.getByRole("button", { name: "In progress" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
   })
 
   it("displays submit error alert and clears it when editing title or description", async () => {
@@ -87,7 +121,6 @@ describe("CreateTicketDialog", () => {
     render(
       <CreateTicketDialog
         open
-        formKey={3}
         defaultStatus="TODO"
         isSubmitting={false}
         submitError="Check your connection and try again."
@@ -115,7 +148,6 @@ describe("CreateTicketDialog", () => {
     render(
       <CreateTicketDialog
         open
-        formKey={4}
         defaultStatus="TODO"
         isSubmitting
         submitError={null}
@@ -146,7 +178,6 @@ describe("CreateTicketDialog", () => {
     render(
       <CreateTicketDialog
         open
-        formKey={5}
         defaultStatus="TODO"
         isSubmitting={false}
         submitError={null}

@@ -8,6 +8,7 @@ import {
   TicketPositionSchema,
   TicketSchema,
   TicketStatusSchema,
+  UpdateTicketSchema,
 } from "./ticket.js"
 
 describe("TicketStatusSchema", () => {
@@ -57,7 +58,7 @@ describe("CreateTicketSchema", () => {
     expect(
       CreateTicketSchema.parse({
         title: "Ship release",
-        description: null,
+        description: "   ",
         status: "DONE",
       })
     ).toEqual({
@@ -99,6 +100,42 @@ describe("MoveTicketSchema", () => {
     expect(
       MoveTicketSchema.safeParse({ status: "DONE", position: "" }).success
     ).toBe(false)
+  })
+})
+
+describe("UpdateTicketSchema", () => {
+  it("accepts partial updates and trims title and description", () => {
+    expect(UpdateTicketSchema.parse({ title: "  Renamed  " })).toEqual({
+      title: "Renamed",
+    })
+    expect(
+      UpdateTicketSchema.parse({ description: "  Updated notes  " })
+    ).toEqual({
+      description: "Updated notes",
+    })
+    expect(UpdateTicketSchema.parse({ description: null })).toEqual({
+      description: null,
+    })
+    expect(UpdateTicketSchema.parse({ description: "   " })).toEqual({
+      description: null,
+    })
+    expect(UpdateTicketSchema.parse({ status: "IN_PROGRESS" })).toEqual({
+      status: "IN_PROGRESS",
+    })
+  })
+
+  it("rejects empty payloads and invalid field values", () => {
+    expect(UpdateTicketSchema.safeParse({}).success).toBe(false)
+    expect(UpdateTicketSchema.safeParse({ title: "   " }).success).toBe(false)
+    expect(
+      UpdateTicketSchema.safeParse({ title: "a".repeat(201) }).success
+    ).toBe(false)
+    expect(
+      UpdateTicketSchema.safeParse({ description: "a".repeat(5001) }).success
+    ).toBe(false)
+    expect(UpdateTicketSchema.safeParse({ status: "INVALID" }).success).toBe(
+      false
+    )
   })
 })
 

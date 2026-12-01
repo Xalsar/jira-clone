@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@dnd-kit/sortable", () => ({
@@ -28,7 +29,9 @@ describe("DraggableTicketCard", () => {
     vi.clearAllMocks()
   })
 
-  it("registers the ticket with useSortable and renders its content", () => {
+  it("registers the ticket with useSortable, renders content, and selects on click", async () => {
+    const user = userEvent.setup()
+    const onSelectTicket = vi.fn()
     useSortableMock.mockReturnValue({
       attributes: { role: "button", tabIndex: 0 },
       listeners: {},
@@ -38,7 +41,9 @@ describe("DraggableTicketCard", () => {
       isDragging: false,
     } as unknown as ReturnType<typeof useSortable>)
 
-    render(<DraggableTicketCard ticket={ticket} />)
+    render(
+      <DraggableTicketCard ticket={ticket} onSelectTicket={onSelectTicket} />
+    )
 
     expect(useSortableMock).toHaveBeenCalledWith({
       id: "t-1",
@@ -46,9 +51,17 @@ describe("DraggableTicketCard", () => {
     })
     expect(screen.getByText("Draggable ticket")).toBeInTheDocument()
     expect(screen.getByText("Move across columns")).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Drag Draggable ticket" })
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: /^Draggable ticket/ }))
+    expect(onSelectTicket).toHaveBeenCalledWith("t-1")
   })
 
-  it("applies sortable transform, transition, and dragging state", () => {
+  it("applies sortable transform, transition, and suppresses click while dragging", async () => {
+    const user = userEvent.setup()
+    const onSelectTicket = vi.fn()
     useSortableMock.mockReturnValue({
       attributes: { role: "button", tabIndex: 0 },
       listeners: {},
@@ -58,7 +71,9 @@ describe("DraggableTicketCard", () => {
       isDragging: true,
     } as unknown as ReturnType<typeof useSortable>)
 
-    const { container } = render(<DraggableTicketCard ticket={ticket} />)
+    const { container } = render(
+      <DraggableTicketCard ticket={ticket} onSelectTicket={onSelectTicket} />
+    )
 
     expect(container.firstChild).toHaveStyle({
       transform: "translate3d(0px, 24px, 0)",
@@ -67,5 +82,8 @@ describe("DraggableTicketCard", () => {
     expect(container.querySelector("[data-slot='card']")).toHaveClass(
       "opacity-40"
     )
+
+    await user.click(screen.getByRole("button", { name: /^Draggable ticket/ }))
+    expect(onSelectTicket).not.toHaveBeenCalled()
   })
 })

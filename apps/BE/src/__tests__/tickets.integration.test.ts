@@ -17,6 +17,7 @@ vi.mock("../lib/prisma.js", () => ({
     ticket: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
+      findUnique: vi.fn(),
       create: vi.fn(),
       updateManyAndReturn: vi.fn(),
     },
@@ -28,6 +29,7 @@ import { prisma } from "../lib/prisma.js"
 
 const findManyMock = vi.mocked(prisma.ticket.findMany)
 const findFirstMock = vi.mocked(prisma.ticket.findFirst)
+const findUniqueMock = vi.mocked(prisma.ticket.findUnique)
 const createMock = vi.mocked(prisma.ticket.create)
 const updateManyAndReturnMock = vi.mocked(prisma.ticket.updateManyAndReturn)
 
@@ -273,6 +275,103 @@ describe("PATCH /tickets/:id/move", () => {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "IN_PROGRESS", position: "i0" }),
+    })
+
+    expect(res.status).toBe(404)
+    await expect(res.json()).resolves.toEqual({ error: "Ticket not found" })
+  })
+})
+
+describe("PATCH /tickets/:id", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    authMocks.getSession.mockResolvedValue({ user: { id: "user-1" } })
+  })
+
+  it("returns 401 when unauthenticated", async () => {
+    authMocks.getSession.mockResolvedValue(null)
+
+    const res = await app.request("/tickets/seed-1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Updated" }),
+    })
+
+    expect(res.status).toBe(401)
+    await expect(res.json()).resolves.toEqual({ error: "Unauthorized" })
+    expect(findUniqueMock).not.toHaveBeenCalled()
+  })
+
+  it("returns 200 with the updated ticket", async () => {
+    const createdAt = new Date("2026-11-29T12:00:00.000Z")
+    const updatedAt = new Date("2026-12-01T15:00:00.000Z")
+
+    findUniqueMock.mockResolvedValue({
+      id: "seed-1",
+      title: "Build board",
+      description: "Three columns",
+      status: "TODO",
+      position: "i0",
+      createdAt,
+      updatedAt: createdAt,
+    })
+    updateManyAndReturnMock.mockResolvedValue([
+      {
+        id: "seed-1",
+        title: "Refine board",
+        description: "Support inline editing",
+        status: "TODO",
+        position: "i0",
+        createdAt,
+        updatedAt,
+      },
+    ])
+
+    const res = await app.request("/tickets/seed-1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Refine board",
+        description: "Support inline editing",
+      }),
+    })
+
+    expect(res.status).toBe(200)
+    await expect(res.json()).resolves.toEqual({
+      id: "seed-1",
+      title: "Refine board",
+      description: "Support inline editing",
+      status: "TODO",
+      position: "i0",
+      createdAt: "2026-11-29T12:00:00.000Z",
+      updatedAt: "2026-12-01T15:00:00.000Z",
+    })
+  })
+
+  it("returns 400 when payload is empty or invalid", async () => {
+    const emptyRes = await app.request("/tickets/seed-1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    })
+    expect(emptyRes.status).toBe(400)
+
+    const blankTitleRes = await app.request("/tickets/seed-1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "   " }),
+    })
+    expect(blankTitleRes.status).toBe(400)
+    expect(findUniqueMock).not.toHaveBeenCalled()
+  })
+
+  it("returns 404 when the ticket does not exist", async () => {
+    findUniqueMock.mockResolvedValue(null)
+
+    const res = await app.request("/tickets/missing", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Updated" }),
     })
 
     expect(res.status).toBe(404)

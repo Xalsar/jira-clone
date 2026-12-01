@@ -2,9 +2,29 @@ import { generateKeyBetween } from "fractional-indexing"
 
 import { prisma } from "../lib/prisma.js"
 import { toTicketDto } from "../mappers/ticketMapper.js"
-import type { CreateTicket, MoveTicket, Ticket } from "../schemas/ticket.js"
+import type {
+  CreateTicket,
+  MoveTicket,
+  Ticket,
+  TicketStatus,
+  UpdateTicket,
+} from "../schemas/ticket.js"
 
 const POSITION_DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+async function generateTopPosition(status: TicketStatus): Promise<string> {
+  const firstInColumn = await prisma.ticket.findFirst({
+    where: { status },
+    orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+    select: { position: true },
+  })
+
+  return generateKeyBetween(
+    null,
+    firstInColumn?.position ?? null,
+    POSITION_DIGITS
+  )
+}
 
 export async function listTickets(): Promise<Ticket[]> {
   const rows = await prisma.ticket.findMany({
@@ -15,23 +35,12 @@ export async function listTickets(): Promise<Ticket[]> {
 }
 
 export async function createTicket(input: CreateTicket): Promise<Ticket> {
-  const firstInColumn = await prisma.ticket.findFirst({
-    where: { status: input.status },
-    orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
-    select: { position: true },
-  })
+  const position = await generateTopPosition(input.status)
 
-  const position = generateKeyBetween(
-    null,
-    firstInColumn?.position ?? null,
-    POSITION_DIGITS
-  )
-
-  const trimmedDescription = input.description?.trim() ?? ""
   const row = await prisma.ticket.create({
     data: {
-      title: input.title.trim(),
-      description: trimmedDescription.length > 0 ? trimmedDescription : null,
+      title: input.title,
+      description: input.description ?? null,
       status: input.status,
       position,
     },
@@ -50,6 +59,34 @@ export async function moveTicket(
       status: input.status,
       position: input.position,
     },
+  })
+
+  return row ? toTicketDto(row) : null
+}
+
+export async function updateTicket(
+  id: string,
+  input: UpdateTicket
+): Promise<Ticket | null> {
+  const existing = await prisma.ticket.findUnique({ where: { id } })
+  if (!existing) {
+    return null
+  }
+
+  const { status, ...fields } = input
+  const statusUpdate =
+    status && status !== existing.status
+      ? { status, position: await generateTopPosition(status) }
+      : {}
+
+  const data = { ...fields, ...statusUpdate }
+  if (Object.values(data).every((value) => value === undefined)) {
+    return toTicketDto(existing)
+  }
+
+  const [row] = await prisma.ticket.updateManyAndReturn({
+    where: { id },
+    data,
   })
 
   return row ? toTicketDto(row) : null

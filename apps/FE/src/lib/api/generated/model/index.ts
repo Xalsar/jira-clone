@@ -10,3 +10,4 @@ export * from './errorResponse';
 export * from './moveTicket';
 export * from './ticket';
 export * from './ticketStatus';
+export * from './updateTicket';

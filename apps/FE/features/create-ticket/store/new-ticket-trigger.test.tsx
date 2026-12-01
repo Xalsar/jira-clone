@@ -21,7 +21,6 @@ describe("NewTicketTrigger", () => {
     useCreateTicketStore.setState({
       isOpen: false,
       defaultStatus: "TODO",
-      openCount: 0,
     })
   })
 
@@ -50,7 +49,6 @@ describe("NewTicketTrigger", () => {
     expect(useCreateTicketStore.getState()).toMatchObject({
       isOpen: true,
       defaultStatus: "TODO",
-      openCount: 1,
     })
   })
 })

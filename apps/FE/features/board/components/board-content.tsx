@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Ticket, TicketStatus } from "@/src/lib/api/generated/model"
 
-import { BOARD_COLUMNS } from "../lib/board-columns"
-import { getColumnTickets } from "../lib/ticket-order"
+import { BOARD_COLUMNS } from "@/lib/ticket-columns"
+import { getColumnTickets } from "@/lib/ticket-order"
 import { BoardColumn } from "./board-column"
 
 export interface BoardContentProps {
@@ -20,6 +20,7 @@ export interface BoardContentProps {
   tickets: Ticket[]
   onRetry: () => void
   onAddTicket: (status: TicketStatus) => void
+  onSelectTicket: (ticketId: string) => void
 }
 
 export function BoardContent({
@@ -28,6 +29,7 @@ export function BoardContent({
   tickets,
   onRetry,
   onAddTicket,
+  onSelectTicket,
 }: BoardContentProps) {
   if (isLoading) {
     return (
@@ -79,6 +81,7 @@ export function BoardContent({
           accentClassName={column.accentClassName}
           tickets={getColumnTickets(tickets, column.status)}
           onAddTicket={onAddTicket}
+          onSelectTicket={onSelectTicket}
         />
       ))}
     </div>

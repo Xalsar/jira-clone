@@ -6,11 +6,13 @@ import {
   MoveTicketSchema,
   TicketIdParamsSchema,
   TicketSchema,
+  UpdateTicketSchema,
 } from "../schemas/ticket.js"
 import {
   createTicket,
   listTickets,
   moveTicket,
+  updateTicket,
 } from "../services/ticketService.js"
 
 export const ticketsRouter = new OpenAPIHono()
@@ -132,6 +134,61 @@ ticketsRouter.openapi(moveTicketRoute, async (c) => {
   const payload = c.req.valid("json")
 
   const ticket = await moveTicket(id, payload)
+  if (!ticket) {
+    return c.json({ error: "Ticket not found" }, 404)
+  }
+
+  return c.json(ticket, 200)
+})
+
+const updateTicketRoute = createRoute({
+  method: "patch",
+  path: "/{id}",
+  operationId: "updateTicket",
+  request: {
+    params: TicketIdParamsSchema,
+    body: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: UpdateTicketSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: "Updated ticket",
+      content: {
+        "application/json": {
+          schema: TicketSchema,
+        },
+      },
+    },
+    401: {
+      description: "Unauthorized",
+      content: {
+        "application/json": {
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
+    404: {
+      description: "Ticket not found",
+      content: {
+        "application/json": {
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
+  },
+})
+
+ticketsRouter.openapi(updateTicketRoute, async (c) => {
+  const { id } = c.req.valid("param")
+  const payload = c.req.valid("json")
+
+  const ticket = await updateTicket(id, payload)
   if (!ticket) {
     return c.json({ error: "Ticket not found" }, 404)
   }

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import userEvent from "@testing-library/user-event"
+import { describe, expect, it, vi } from "vitest"
 
 import type { Ticket } from "@/src/lib/api/generated/model"
 
@@ -39,5 +40,24 @@ describe("TicketCard", () => {
 
     rerender(<TicketCard ticket={baseTicket} isOverlay />)
     expect(container.firstChild).toHaveClass("cursor-grabbing")
+  })
+
+  it("renders an interactive button and optional drag handle when onSelect is provided", async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+
+    render(
+      <TicketCard
+        ticket={baseTicket}
+        onSelect={onSelect}
+        dragHandle={<button type="button">Handle</button>}
+      />
+    )
+
+    await user.click(
+      screen.getByRole("button", { name: /Implement board view/ })
+    )
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole("button", { name: "Handle" })).toBeInTheDocument()
   })
 })

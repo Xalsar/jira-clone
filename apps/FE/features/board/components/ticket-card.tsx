@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 import {
   Card,
   CardDescription,
@@ -11,28 +13,52 @@ export interface TicketCardProps {
   ticket: Ticket
   isDragging?: boolean
   isOverlay?: boolean
+  onSelect?: () => void
+  dragHandle?: ReactNode
 }
 
 export function TicketCard({
   ticket,
   isDragging = false,
   isOverlay = false,
+  onSelect,
+  dragHandle,
 }: TicketCardProps) {
+  const headerContent = (
+    <CardHeader className="min-w-0 flex-1">
+      <CardTitle>{ticket.title}</CardTitle>
+      {ticket.description ? (
+        <CardDescription className="line-clamp-3 whitespace-pre-line">
+          {ticket.description}
+        </CardDescription>
+      ) : null}
+    </CardHeader>
+  )
+
   return (
     <Card
       size="sm"
       className={cn(
-        "select-none",
+        "transition-colors select-none",
+        onSelect && "hover:ring-foreground/20",
         isDragging && "opacity-40",
         isOverlay && "cursor-grabbing shadow-md ring-2 ring-ring/40"
       )}
     >
-      <CardHeader>
-        <CardTitle>{ticket.title}</CardTitle>
-        {ticket.description ? (
-          <CardDescription>{ticket.description}</CardDescription>
-        ) : null}
-      </CardHeader>
+      <div className="flex items-start gap-1">
+        {onSelect ? (
+          <button
+            type="button"
+            onClick={onSelect}
+            className="min-w-0 flex-1 cursor-pointer rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {headerContent}
+          </button>
+        ) : (
+          headerContent
+        )}
+        {dragHandle}
+      </div>
     </Card>
   )
 }

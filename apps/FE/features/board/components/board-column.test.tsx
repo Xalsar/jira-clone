@@ -70,6 +70,7 @@ describe("BoardColumn", () => {
   it("renders heading, count badge, sortable context, and all tickets", async () => {
     const user = userEvent.setup()
     const onAddTicket = vi.fn()
+    const onSelectTicket = vi.fn()
 
     render(
       <BoardColumn
@@ -78,6 +79,7 @@ describe("BoardColumn", () => {
         accentClassName="bg-muted-foreground/60"
         tickets={tickets}
         onAddTicket={onAddTicket}
+        onSelectTicket={onSelectTicket}
       />
     )
 
@@ -93,6 +95,9 @@ describe("BoardColumn", () => {
 
     await user.click(screen.getByRole("button", { name: "Add ticket to Todo" }))
     expect(onAddTicket).toHaveBeenCalledWith("TODO")
+
+    await user.click(screen.getByRole("button", { name: /^First task/ }))
+    expect(onSelectTicket).toHaveBeenCalledWith("t-1")
   })
 
   it("renders an actionable empty column state when there are no tickets", async () => {
@@ -106,6 +111,7 @@ describe("BoardColumn", () => {
         accentClassName="bg-success"
         tickets={[]}
         onAddTicket={onAddTicket}
+        onSelectTicket={vi.fn()}
       />
     )
 
@@ -129,6 +135,7 @@ describe("BoardColumn", () => {
         accentClassName="bg-info"
         tickets={[]}
         onAddTicket={vi.fn()}
+        onSelectTicket={vi.fn()}
       />
     )
 

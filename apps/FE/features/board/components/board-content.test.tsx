@@ -54,6 +54,7 @@ describe("BoardContent", () => {
         tickets={[]}
         onRetry={vi.fn()}
         onAddTicket={vi.fn()}
+        onSelectTicket={vi.fn()}
       />
     )
 
@@ -71,6 +72,7 @@ describe("BoardContent", () => {
         tickets={[]}
         onRetry={onRetry}
         onAddTicket={vi.fn()}
+        onSelectTicket={vi.fn()}
       />
     )
 
@@ -84,6 +86,7 @@ describe("BoardContent", () => {
   it("groups and sorts tickets by position across Todo, In progress, and Done columns", async () => {
     const user = userEvent.setup()
     const onAddTicket = vi.fn()
+    const onSelectTicket = vi.fn()
 
     render(
       <BoardContent
@@ -92,6 +95,7 @@ describe("BoardContent", () => {
         tickets={sampleTickets}
         onRetry={vi.fn()}
         onAddTicket={onAddTicket}
+        onSelectTicket={onSelectTicket}
       />
     )
 
@@ -113,5 +117,10 @@ describe("BoardContent", () => {
       })
     )
     expect(onAddTicket).toHaveBeenCalledWith("IN_PROGRESS")
+
+    await user.click(
+      within(doneColumn).getByRole("button", { name: /^Completed ticket/ })
+    )
+    expect(onSelectTicket).toHaveBeenCalledWith("t-3")
   })
 })

@@ -18,7 +18,7 @@ import {
   computePositionForIndex,
   getColumnTickets,
   sortTickets,
-} from "../lib/ticket-order"
+} from "@/lib/ticket-order"
 import { useMoveTicket } from "./use-move-ticket"
 
 const VALID_STATUSES = new Set<string>(Object.values(TicketStatus))

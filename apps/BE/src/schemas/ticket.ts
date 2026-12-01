@@ -22,24 +22,28 @@ export const TicketIdParamsSchema = z
   })
   .openapi("TicketIdParams")
 
+const TicketTitleSchema = z
+  .string()
+  .trim()
+  .min(1, "Title is required")
+  .max(200, "Title must be 200 characters or fewer")
+
+const OptionalTicketDescriptionSchema = z
+  .string()
+  .trim()
+  .max(5000, "Description must be 5000 characters or fewer")
+  .nullable()
+  .openapi({
+    example:
+      "Allow creating tickets with title, optional description, and status",
+  })
+  .transform((value) => value || null)
+  .optional()
+
 export const CreateTicketSchema = z
   .object({
-    title: z
-      .string()
-      .trim()
-      .min(1, "Title is required")
-      .max(200, "Title must be 200 characters or fewer")
-      .openapi({ example: "Add ticket creation dialog" }),
-    description: z
-      .string()
-      .trim()
-      .max(5000, "Description must be 5000 characters or fewer")
-      .nullable()
-      .optional()
-      .openapi({
-        example:
-          "Allow creating tickets with title, optional description, and status",
-      }),
+    title: TicketTitleSchema.openapi({ example: "Add ticket creation dialog" }),
+    description: OptionalTicketDescriptionSchema,
     status: TicketStatusSchema.default("TODO"),
   })
   .openapi("CreateTicket")
@@ -50,6 +54,23 @@ export const MoveTicketSchema = z
     position: TicketPositionSchema,
   })
   .openapi("MoveTicket")
+
+export const UpdateTicketSchema = z
+  .object({
+    title: TicketTitleSchema.optional().openapi({
+      example: "Refine ticket editing modal",
+    }),
+    description: OptionalTicketDescriptionSchema,
+    status: TicketStatusSchema.optional(),
+  })
+  .refine(
+    (data) =>
+      data.title !== undefined ||
+      data.description !== undefined ||
+      data.status !== undefined,
+    { message: "At least one field must be provided" }
+  )
+  .openapi("UpdateTicket")
 
 export const ErrorResponseSchema = z
   .object({
@@ -79,4 +100,5 @@ export const TicketSchema = z
 export type TicketStatus = z.infer<typeof TicketStatusSchema>
 export type CreateTicket = z.infer<typeof CreateTicketSchema>
 export type MoveTicket = z.infer<typeof MoveTicketSchema>
+export type UpdateTicket = z.infer<typeof UpdateTicketSchema>
 export type Ticket = z.infer<typeof TicketSchema>

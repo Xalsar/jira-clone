@@ -7,17 +7,15 @@ describe("useCreateTicketStore", () => {
     useCreateTicketStore.setState({
       isOpen: false,
       defaultStatus: "TODO",
-      openCount: 0,
     })
   })
 
-  it("opens with default TODO status and increments openCount", () => {
+  it("opens with default TODO status", () => {
     useCreateTicketStore.getState().open()
 
     expect(useCreateTicketStore.getState()).toMatchObject({
       isOpen: true,
       defaultStatus: "TODO",
-      openCount: 1,
     })
   })
 
@@ -27,7 +25,6 @@ describe("useCreateTicketStore", () => {
     expect(useCreateTicketStore.getState()).toMatchObject({
       isOpen: true,
       defaultStatus: "IN_PROGRESS",
-      openCount: 1,
     })
 
     useCreateTicketStore.getState().close()

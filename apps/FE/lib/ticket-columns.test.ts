@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import type { TicketStatus } from "@/src/lib/api/generated/model"
 
-import { BOARD_COLUMNS, getColumnLabel } from "./board-columns"
+import { BOARD_COLUMNS, getColumnLabel } from "./ticket-columns"
 
 describe("board-columns", () => {
   it("defines Todo, In progress, and Done columns in order", () => {

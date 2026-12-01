@@ -5,7 +5,7 @@ import {
 } from "@/src/lib/api/generated/client"
 import type { TicketStatus } from "@/src/lib/api/generated/model"
 
-import { applyTicketMove, sortTickets } from "../lib/ticket-order"
+import { applyTicketMove, sortTickets } from "@/lib/ticket-order"
 
 export function useMoveTicket() {
   const { data: tickets, mutate } = useGetTickets()
