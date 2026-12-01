@@ -72,7 +72,7 @@ export const getGetTicketsKey = () => [`/tickets`] as const;
 
 export type GetTicketsQueryResult = NonNullable<Awaited<ReturnType<typeof getTickets>>>
 
-export const useGetTickets = <TError = unknown>(
+export const useGetTickets = <TError = ErrorResponse>(
    options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof getTickets>>, TError> & { swrKey?: Key, enabled?: boolean }, request?: SecondParameter<typeof apiFetch> }
 ) => {
   const {swr: swrOptions, request: requestOptions} = options ?? {}

@@ -1,5 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+const authMocks = vi.hoisted(() => ({
+  getSession: vi.fn(),
+  handler: vi.fn(),
+}))
+
+vi.mock("../lib/auth.js", () => ({
+  auth: {
+    api: { getSession: authMocks.getSession },
+    handler: authMocks.handler,
+  },
+}))
+
 vi.mock("../lib/prisma.js", () => ({
   prisma: {
     ticket: {
@@ -15,9 +27,56 @@ import { prisma } from "../lib/prisma.js"
 const findManyMock = vi.mocked(prisma.ticket.findMany)
 const updateManyAndReturnMock = vi.mocked(prisma.ticket.updateManyAndReturn)
 
+describe("Auth routes (/api/auth/*)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("delegates GET /api/auth/* to auth.handler", async () => {
+    authMocks.handler.mockResolvedValue(
+      new Response(JSON.stringify({ session: null }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    )
+
+    const res = await app.request("/api/auth/get-session")
+
+    expect(res.status).toBe(200)
+    await expect(res.json()).resolves.toEqual({ session: null })
+    expect(authMocks.handler).toHaveBeenCalledTimes(1)
+  })
+
+  it("delegates POST /api/auth/* to auth.handler", async () => {
+    authMocks.handler.mockResolvedValue(
+      new Response(JSON.stringify({ success: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    )
+
+    const res = await app.request("/api/auth/sign-out", { method: "POST" })
+
+    expect(res.status).toBe(200)
+    await expect(res.json()).resolves.toEqual({ success: true })
+    expect(authMocks.handler).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("GET /tickets", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    authMocks.getSession.mockResolvedValue({ user: { id: "user-1" } })
+  })
+
+  it("returns 401 when unauthenticated", async () => {
+    authMocks.getSession.mockResolvedValue(null)
+
+    const res = await app.request("/tickets")
+
+    expect(res.status).toBe(401)
+    await expect(res.json()).resolves.toEqual({ error: "Unauthorized" })
+    expect(findManyMock).not.toHaveBeenCalled()
   })
 
   it("returns 200 with the serialized tickets array", async () => {
@@ -64,6 +123,21 @@ describe("GET /tickets", () => {
 describe("PATCH /tickets/:id/move", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    authMocks.getSession.mockResolvedValue({ user: { id: "user-1" } })
+  })
+
+  it("returns 401 when unauthenticated", async () => {
+    authMocks.getSession.mockResolvedValue(null)
+
+    const res = await app.request("/tickets/seed-1/move", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "DONE", position: "i0i" }),
+    })
+
+    expect(res.status).toBe(401)
+    await expect(res.json()).resolves.toEqual({ error: "Unauthorized" })
+    expect(updateManyAndReturnMock).not.toHaveBeenCalled()
   })
 
   it("returns 200 with the moved ticket", async () => {

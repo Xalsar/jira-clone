@@ -1,6 +1,8 @@
 import { OpenAPIHono } from "@hono/zod-openapi"
 import { cors } from "hono/cors"
 
+import { auth } from "./lib/auth.js"
+import { requireAuth } from "./middleware/requireAuth.js"
 import { ticketsRouter } from "./routes/tickets.js"
 
 const DEFAULT_CORS_ORIGIN = "http://localhost:3000"
@@ -18,8 +20,17 @@ app.use(
   "*",
   cors({
     origin: (origin) => (getAllowedOrigins().includes(origin) ? origin : null),
+    allowHeaders: ["Content-Type", "Authorization"],
+    allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    exposeHeaders: ["Content-Length"],
+    maxAge: 600,
     credentials: true,
   })
 )
 
+app.all("/api/auth/*", (c) => {
+  return auth.handler(c.req.raw)
+})
+
+app.use("/tickets/*", requireAuth)
 app.route("/tickets", ticketsRouter)

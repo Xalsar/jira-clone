@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+vi.mock("../lib/auth.js", () => ({
+  auth: {
+    api: {
+      getSession: vi.fn().mockResolvedValue({ user: { id: "user-1" } }),
+    },
+    handler: vi.fn(),
+  },
+}))
+
 vi.mock("../lib/prisma.js", () => ({
   prisma: {
     ticket: {

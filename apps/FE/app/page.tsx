@@ -1,3 +1,5 @@
+import { AuthGate } from "@/features/auth/auth-gate"
+import { UserMenu } from "@/features/auth/user-menu"
 import { Board } from "@/features/board/board"
 import { ThemeToggle } from "@/features/theme/theme-toggle"
 
@@ -14,12 +16,17 @@ export default function HomePage() {
               Drag tickets between columns to update status
             </p>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <UserMenu />
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <Board />
+        <AuthGate>
+          <Board />
+        </AuthGate>
       </main>
     </div>
   )

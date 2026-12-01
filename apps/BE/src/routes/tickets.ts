@@ -23,6 +23,14 @@ const listTicketsRoute = createRoute({
         },
       },
     },
+    401: {
+      description: "Unauthorized",
+      content: {
+        "application/json": {
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
   },
 })
 
@@ -52,6 +60,14 @@ const moveTicketRoute = createRoute({
       content: {
         "application/json": {
           schema: TicketSchema,
+        },
+      },
+    },
+    401: {
+      description: "Unauthorized",
+      content: {
+        "application/json": {
+          schema: ErrorResponseSchema,
         },
       },
     },
