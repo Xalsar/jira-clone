@@ -9,11 +9,13 @@ import { TicketCard } from "./components/ticket-card"
 import { useBoardDnd } from "./hooks/use-board-dnd"
 
 export function Board() {
-  const { data, error, isLoading, mutate } = useGetTickets()
+  const { error, isLoading, mutate } = useGetTickets()
   const {
     sensors,
     activeTicket,
+    displayTickets,
     handleDragStart,
+    handleDragOver,
     handleDragCancel,
     handleDragEnd,
   } = useBoardDnd()
@@ -24,13 +26,14 @@ export function Board() {
       sensors={sensors}
       collisionDetection={closestCorners}
       onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
       onDragCancel={handleDragCancel}
       onDragEnd={handleDragEnd}
     >
       <BoardContent
         isLoading={isLoading}
         isError={Boolean(error)}
-        tickets={data ?? []}
+        tickets={displayTickets}
         onRetry={() => {
           void mutate()
         }}

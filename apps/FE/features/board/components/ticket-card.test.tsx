@@ -10,6 +10,7 @@ const baseTicket: Ticket = {
   title: "Implement board view",
   description: "Render three columns",
   status: "TODO",
+  position: "i0",
   createdAt: "2026-11-29T12:00:00.000Z",
   updatedAt: "2026-11-29T12:00:00.000Z",
 }

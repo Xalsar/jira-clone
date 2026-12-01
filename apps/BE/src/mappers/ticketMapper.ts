@@ -8,6 +8,7 @@ export function toTicketDto(row: PrismaTicket): Ticket {
     title: row.title,
     description: row.description,
     status: row.status,
+    position: row.position,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }

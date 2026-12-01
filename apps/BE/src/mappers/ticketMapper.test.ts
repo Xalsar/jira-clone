@@ -9,6 +9,7 @@ describe("toTicketDto", () => {
       title: "Drag ticket",
       description: "Move between columns",
       status: "IN_PROGRESS",
+      position: "i0",
       createdAt: new Date("2026-11-29T10:00:00.000Z"),
       updatedAt: new Date("2026-11-30T15:30:00.000Z"),
     })
@@ -18,6 +19,7 @@ describe("toTicketDto", () => {
       title: "Drag ticket",
       description: "Move between columns",
       status: "IN_PROGRESS",
+      position: "i0",
       createdAt: "2026-11-29T10:00:00.000Z",
       updatedAt: "2026-11-30T15:30:00.000Z",
     })
@@ -29,6 +31,7 @@ describe("toTicketDto", () => {
       title: "No description",
       description: null,
       status: "TODO",
+      position: "i1",
       createdAt: new Date("2026-11-29T10:00:00.000Z"),
       updatedAt: new Date("2026-11-29T10:00:00.000Z"),
     })

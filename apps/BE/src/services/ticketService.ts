@@ -1,22 +1,25 @@
 import { prisma } from "../lib/prisma.js"
 import { toTicketDto } from "../mappers/ticketMapper.js"
-import type { Ticket, TicketStatus } from "../schemas/ticket.js"
+import type { MoveTicket, Ticket } from "../schemas/ticket.js"
 
 export async function listTickets(): Promise<Ticket[]> {
   const rows = await prisma.ticket.findMany({
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   })
 
   return rows.map(toTicketDto)
 }
 
-export async function updateTicketStatus(
+export async function moveTicket(
   id: string,
-  status: TicketStatus
+  input: MoveTicket
 ): Promise<Ticket | null> {
   const [row] = await prisma.ticket.updateManyAndReturn({
     where: { id },
-    data: { status },
+    data: {
+      status: input.status,
+      position: input.position,
+    },
   })
 
   return row ? toTicketDto(row) : null

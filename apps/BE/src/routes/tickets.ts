@@ -2,11 +2,13 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi"
 
 import {
   ErrorResponseSchema,
+  MoveTicketSchema,
   TicketIdParamsSchema,
   TicketSchema,
-  UpdateTicketStatusSchema,
 } from "../schemas/ticket.js"
-import { listTickets, updateTicketStatus } from "../services/ticketService.js"
+import { listTickets, moveTicket } from "../services/ticketService.js"
+
+export const ticketsRouter = new OpenAPIHono()
 
 const listTicketsRoute = createRoute({
   method: "get",
@@ -24,24 +26,29 @@ const listTicketsRoute = createRoute({
   },
 })
 
-const updateTicketStatusRoute = createRoute({
+ticketsRouter.openapi(listTicketsRoute, async (c) => {
+  const tickets = await listTickets()
+  return c.json(tickets, 200)
+})
+
+const moveTicketRoute = createRoute({
   method: "patch",
-  path: "/{id}/status",
-  operationId: "updateTicketStatus",
+  path: "/{id}/move",
+  operationId: "moveTicket",
   request: {
     params: TicketIdParamsSchema,
     body: {
       required: true,
       content: {
         "application/json": {
-          schema: UpdateTicketStatusSchema,
+          schema: MoveTicketSchema,
         },
       },
     },
   },
   responses: {
     200: {
-      description: "Updated ticket",
+      description: "Moved ticket",
       content: {
         "application/json": {
           schema: TicketSchema,
@@ -59,18 +66,11 @@ const updateTicketStatusRoute = createRoute({
   },
 })
 
-export const ticketsRouter = new OpenAPIHono()
-
-ticketsRouter.openapi(listTicketsRoute, async (c) => {
-  const tickets = await listTickets()
-  return c.json(tickets, 200)
-})
-
-ticketsRouter.openapi(updateTicketStatusRoute, async (c) => {
+ticketsRouter.openapi(moveTicketRoute, async (c) => {
   const { id } = c.req.valid("param")
-  const { status } = c.req.valid("json")
+  const payload = c.req.valid("json")
 
-  const ticket = await updateTicketStatus(id, status)
+  const ticket = await moveTicket(id, payload)
   if (!ticket) {
     return c.json({ error: "Ticket not found" }, 404)
   }

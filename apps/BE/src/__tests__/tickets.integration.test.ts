@@ -29,6 +29,7 @@ describe("GET /tickets", () => {
         title: "Build board",
         description: "Three columns",
         status: "IN_PROGRESS",
+        position: "i0",
         createdAt: timestamp,
         updatedAt: timestamp,
       },
@@ -43,6 +44,7 @@ describe("GET /tickets", () => {
         title: "Build board",
         description: "Three columns",
         status: "IN_PROGRESS",
+        position: "i0",
         createdAt: "2026-11-29T12:00:00.000Z",
         updatedAt: "2026-11-29T12:00:00.000Z",
       },
@@ -59,12 +61,12 @@ describe("GET /tickets", () => {
   })
 })
 
-describe("PATCH /tickets/:id/status", () => {
+describe("PATCH /tickets/:id/move", () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  it("returns 200 with the updated ticket", async () => {
+  it("returns 200 with the moved ticket", async () => {
     const createdAt = new Date("2026-11-29T12:00:00.000Z")
     const updatedAt = new Date("2026-11-30T15:00:00.000Z")
 
@@ -74,15 +76,16 @@ describe("PATCH /tickets/:id/status", () => {
         title: "Build board",
         description: "Three columns",
         status: "DONE",
+        position: "i0i",
         createdAt,
         updatedAt,
       },
     ])
 
-    const res = await app.request("/tickets/seed-1/status", {
+    const res = await app.request("/tickets/seed-1/move", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "DONE" }),
+      body: JSON.stringify({ status: "DONE", position: "i0i" }),
     })
 
     expect(res.status).toBe(200)
@@ -91,29 +94,39 @@ describe("PATCH /tickets/:id/status", () => {
       title: "Build board",
       description: "Three columns",
       status: "DONE",
+      position: "i0i",
       createdAt: "2026-11-29T12:00:00.000Z",
       updatedAt: "2026-11-30T15:00:00.000Z",
     })
   })
 
-  it("automatically returns 400 when status payload is invalid", async () => {
-    const res = await app.request("/tickets/seed-1/status", {
+  it("automatically returns 400 when payload is invalid", async () => {
+    const res = await app.request("/tickets/seed-1/move", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "NOT_A_STATUS" }),
+      body: JSON.stringify({ status: "NOT_A_STATUS", position: "i0" }),
     })
 
     expect(res.status).toBe(400)
+    expect(updateManyAndReturnMock).not.toHaveBeenCalled()
+
+    const badPosRes = await app.request("/tickets/seed-1/move", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "DONE", position: "BAD!" }),
+    })
+
+    expect(badPosRes.status).toBe(400)
     expect(updateManyAndReturnMock).not.toHaveBeenCalled()
   })
 
   it("returns 404 when the ticket does not exist", async () => {
     updateManyAndReturnMock.mockResolvedValue([])
 
-    const res = await app.request("/tickets/missing/status", {
+    const res = await app.request("/tickets/missing/move", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "IN_PROGRESS" }),
+      body: JSON.stringify({ status: "IN_PROGRESS", position: "i0" }),
     })
 
     expect(res.status).toBe(404)

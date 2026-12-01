@@ -1,32 +1,47 @@
 import { toast } from "@/components/ui/toast"
 import {
-  updateTicketStatus,
+  moveTicket as moveTicketRequest,
   useGetTickets,
 } from "@/src/lib/api/generated/client"
 import type { TicketStatus } from "@/src/lib/api/generated/model"
 
+import { applyTicketMove, sortTickets } from "../lib/ticket-order"
+
 export function useMoveTicket() {
   const { data: tickets, mutate } = useGetTickets()
 
-  async function moveTicket(ticketId: string, nextStatus: TicketStatus) {
+  async function moveTicket(
+    ticketId: string,
+    nextStatus: TicketStatus,
+    nextPosition: string
+  ) {
     const currentTickets = tickets ?? []
     const target = currentTickets.find((ticket) => ticket.id === ticketId)
-    if (!target || target.status === nextStatus) {
+    if (
+      !target ||
+      (target.status === nextStatus && target.position === nextPosition)
+    ) {
       return
     }
 
-    const optimisticTickets = currentTickets.map((ticket) =>
-      ticket.id === ticketId ? { ...ticket, status: nextStatus } : ticket
+    const optimisticTickets = applyTicketMove(
+      currentTickets,
+      ticketId,
+      nextStatus,
+      nextPosition
     )
 
     try {
       await mutate(
         async (latestTickets) => {
-          const updated = await updateTicketStatus(ticketId, {
+          const updated = await moveTicketRequest(ticketId, {
             status: nextStatus,
+            position: nextPosition,
           })
-          return (latestTickets ?? currentTickets).map((ticket) =>
-            ticket.id === ticketId ? updated : ticket
+          return sortTickets(
+            (latestTickets ?? currentTickets).map((ticket) =>
+              ticket.id === ticketId ? updated : ticket
+            )
           )
         },
         {

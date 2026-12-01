@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Ticket, TicketStatus } from "@/src/lib/api/generated/model"
 
+import { getColumnTickets } from "../lib/ticket-order"
 import { BoardColumn } from "./board-column"
 
 const BOARD_COLUMNS: ReadonlyArray<{
@@ -95,7 +96,7 @@ export function BoardContent({
           status={column.status}
           label={column.label}
           accentClassName={column.accentClassName}
-          tickets={tickets.filter((ticket) => ticket.status === column.status)}
+          tickets={getColumnTickets(tickets, column.status)}
         />
       ))}
     </div>

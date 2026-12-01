@@ -1,12 +1,13 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core"
+import type { DragEndEvent, DragOverEvent, DragStartEvent } from "@dnd-kit/core"
 
 let latestDndProps: {
   id?: string
   sensors?: unknown
   onDragStart?: (event: DragStartEvent) => void
+  onDragOver?: (event: DragOverEvent) => void
   onDragCancel?: () => void
   onDragEnd?: (event: DragEndEvent) => void
 } = {}
@@ -14,17 +15,12 @@ let latestDndProps: {
 vi.mock("@dnd-kit/core", () => ({
   closestCorners: vi.fn(),
   useDroppable: vi.fn(() => ({ isOver: false, setNodeRef: vi.fn() })),
-  useDraggable: vi.fn(() => ({
-    attributes: {},
-    listeners: {},
-    setNodeRef: vi.fn(),
-    isDragging: false,
-  })),
   DndContext: ({
     children,
     id,
     sensors,
     onDragStart,
+    onDragOver,
     onDragCancel,
     onDragEnd,
   }: {
@@ -32,15 +28,38 @@ vi.mock("@dnd-kit/core", () => ({
     id?: string
     sensors?: unknown
     onDragStart?: (event: DragStartEvent) => void
+    onDragOver?: (event: DragOverEvent) => void
     onDragCancel?: () => void
     onDragEnd?: (event: DragEndEvent) => void
   }) => {
-    latestDndProps = { id, sensors, onDragStart, onDragCancel, onDragEnd }
+    latestDndProps = {
+      id,
+      sensors,
+      onDragStart,
+      onDragOver,
+      onDragCancel,
+      onDragEnd,
+    }
     return <div data-testid="dnd-context">{children}</div>
   },
   DragOverlay: ({ children }: { children?: React.ReactNode }) => (
     <div data-testid="drag-overlay">{children}</div>
   ),
+}))
+
+vi.mock("@dnd-kit/sortable", () => ({
+  SortableContext: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+  verticalListSortingStrategy: vi.fn(),
+  useSortable: vi.fn(() => ({
+    attributes: {},
+    listeners: {},
+    setNodeRef: vi.fn(),
+    transform: null,
+    transition: undefined,
+    isDragging: false,
+  })),
 }))
 
 vi.mock("@/src/lib/api/generated/client", () => ({
@@ -65,6 +84,7 @@ const sampleTickets = [
     title: "Seeded ticket",
     description: "From API",
     status: "TODO" as const,
+    position: "i0",
     createdAt: "2026-11-29T12:00:00.000Z",
     updatedAt: "2026-11-29T12:00:00.000Z",
   },
@@ -73,6 +93,7 @@ const sampleTickets = [
 describe("Board", () => {
   const sensors = [] as ReturnType<typeof useBoardDnd>["sensors"]
   const handleDragStart = vi.fn()
+  const handleDragOver = vi.fn()
   const handleDragCancel = vi.fn()
   const handleDragEnd = vi.fn()
 
@@ -82,7 +103,9 @@ describe("Board", () => {
     useBoardDndMock.mockReturnValue({
       sensors,
       activeTicket: null,
+      displayTickets: sampleTickets,
       handleDragStart,
+      handleDragOver,
       handleDragCancel,
       handleDragEnd,
     })
@@ -136,6 +159,7 @@ describe("Board", () => {
       id: "sprint-board-dnd",
       sensors,
       onDragStart: handleDragStart,
+      onDragOver: handleDragOver,
       onDragCancel: handleDragCancel,
       onDragEnd: handleDragEnd,
     })
@@ -151,7 +175,9 @@ describe("Board", () => {
     useBoardDndMock.mockReturnValue({
       sensors,
       activeTicket: sampleTickets[0],
+      displayTickets: sampleTickets,
       handleDragStart,
+      handleDragOver,
       handleDragCancel,
       handleDragEnd,
     })

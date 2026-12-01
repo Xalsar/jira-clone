@@ -4,6 +4,12 @@ export const TicketStatusSchema = z
   .enum(["TODO", "IN_PROGRESS", "DONE"])
   .openapi("TicketStatus")
 
+export const TicketPositionSchema = z
+  .string()
+  .min(1)
+  .regex(/^[0-9a-z]+$/, "Position must be a base-36 fractional index key")
+  .openapi({ example: "i0" })
+
 export const TicketIdParamsSchema = z
   .object({
     id: z
@@ -16,11 +22,12 @@ export const TicketIdParamsSchema = z
   })
   .openapi("TicketIdParams")
 
-export const UpdateTicketStatusSchema = z
+export const MoveTicketSchema = z
   .object({
     status: TicketStatusSchema,
+    position: TicketPositionSchema,
   })
-  .openapi("UpdateTicketStatus")
+  .openapi("MoveTicket")
 
 export const ErrorResponseSchema = z
   .object({
@@ -37,6 +44,7 @@ export const TicketSchema = z
       .nullable()
       .openapi({ example: "Render Todo, In Progress, and Done columns" }),
     status: TicketStatusSchema,
+    position: TicketPositionSchema,
     createdAt: z.iso
       .datetime()
       .openapi({ example: "2026-11-29T12:00:00.000Z" }),
@@ -47,4 +55,5 @@ export const TicketSchema = z
   .openapi("Ticket")
 
 export type TicketStatus = z.infer<typeof TicketStatusSchema>
+export type MoveTicket = z.infer<typeof MoveTicketSchema>
 export type Ticket = z.infer<typeof TicketSchema>

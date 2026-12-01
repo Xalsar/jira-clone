@@ -8,18 +8,29 @@ import { BoardContent } from "./board-content"
 
 const sampleTickets: Ticket[] = [
   {
-    id: "t-1",
+    id: "t-1b",
+    title: "Second todo ticket",
+    description: null,
+    status: "TODO",
+    position: "i1",
+    createdAt: "2026-11-29T12:00:00.000Z",
+    updatedAt: "2026-11-29T12:00:00.000Z",
+  },
+  {
+    id: "t-1a",
     title: "Todo ticket",
     description: "Waiting to start",
     status: "TODO",
-    createdAt: "2026-11-29T12:00:00.000Z",
-    updatedAt: "2026-11-29T12:00:00.000Z",
+    position: "i0",
+    createdAt: "2026-11-29T12:05:00.000Z",
+    updatedAt: "2026-11-29T12:05:00.000Z",
   },
   {
     id: "t-2",
     title: "Working ticket",
     description: null,
     status: "IN_PROGRESS",
+    position: "i0",
     createdAt: "2026-11-29T12:01:00.000Z",
     updatedAt: "2026-11-29T12:01:00.000Z",
   },
@@ -28,6 +39,7 @@ const sampleTickets: Ticket[] = [
     title: "Completed ticket",
     description: "Merged and verified",
     status: "DONE",
+    position: "i0",
     createdAt: "2026-11-29T12:02:00.000Z",
     updatedAt: "2026-11-29T12:02:00.000Z",
   },
@@ -57,7 +69,7 @@ describe("BoardContent", () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
-  it("groups tickets into Todo, In progress, and Done columns", () => {
+  it("groups and sorts tickets by position across Todo, In progress, and Done columns", () => {
     render(
       <BoardContent
         isLoading={false}
@@ -71,7 +83,9 @@ describe("BoardContent", () => {
     const inProgressColumn = screen.getByRole("region", { name: "In progress" })
     const doneColumn = screen.getByRole("region", { name: "Done" })
 
-    expect(within(todoColumn).getByText("Todo ticket")).toBeInTheDocument()
+    const todoItems = within(todoColumn).getAllByRole("listitem")
+    expect(todoItems[0]).toHaveTextContent("Todo ticket")
+    expect(todoItems[1]).toHaveTextContent("Second todo ticket")
     expect(
       within(inProgressColumn).getByText("Working ticket")
     ).toBeInTheDocument()

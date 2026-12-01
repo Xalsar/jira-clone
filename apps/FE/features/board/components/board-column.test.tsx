@@ -3,10 +3,27 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@dnd-kit/core", () => ({
   useDroppable: vi.fn(),
-  useDraggable: vi.fn(() => ({
+}))
+
+vi.mock("@dnd-kit/sortable", () => ({
+  SortableContext: ({
+    children,
+    items,
+  }: {
+    children: React.ReactNode
+    items: string[]
+  }) => (
+    <div data-testid="sortable-context" data-items={items.join(",")}>
+      {children}
+    </div>
+  ),
+  verticalListSortingStrategy: vi.fn(),
+  useSortable: vi.fn(() => ({
     attributes: {},
     listeners: {},
     setNodeRef: vi.fn(),
+    transform: null,
+    transition: undefined,
     isDragging: false,
   })),
 }))
@@ -25,6 +42,7 @@ const tickets: Ticket[] = [
     title: "First task",
     description: "Task details",
     status: "TODO",
+    position: "i0",
     createdAt: "2026-11-29T12:00:00.000Z",
     updatedAt: "2026-11-29T12:00:00.000Z",
   },
@@ -33,6 +51,7 @@ const tickets: Ticket[] = [
     title: "Second task",
     description: null,
     status: "TODO",
+    position: "i1",
     createdAt: "2026-11-29T12:01:00.000Z",
     updatedAt: "2026-11-29T12:01:00.000Z",
   },
@@ -47,7 +66,7 @@ describe("BoardColumn", () => {
     } as unknown as ReturnType<typeof useDroppable>)
   })
 
-  it("renders heading, count badge, and all tickets", () => {
+  it("renders heading, count badge, sortable context, and all tickets", () => {
     render(
       <BoardColumn
         status="TODO"
@@ -59,6 +78,10 @@ describe("BoardColumn", () => {
 
     expect(useDroppableMock).toHaveBeenCalledWith({ id: "TODO" })
     expect(screen.getByRole("region", { name: "Todo" })).toBeInTheDocument()
+    expect(screen.getByTestId("sortable-context")).toHaveAttribute(
+      "data-items",
+      "t-1,t-2"
+    )
     expect(screen.getByLabelText("2 tickets")).toHaveTextContent("2")
     expect(screen.getByText("First task")).toBeInTheDocument()
     expect(screen.getByText("Second task")).toBeInTheDocument()

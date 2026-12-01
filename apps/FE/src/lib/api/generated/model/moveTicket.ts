@@ -6,6 +6,11 @@
  */
 import type { TicketStatus } from './ticketStatus';
 
-export interface UpdateTicketStatus {
+export interface MoveTicket {
   status: TicketStatus;
+  /**
+     * @minLength 1
+     * @pattern ^[0-9a-z]+$
+     */
+  position: string;
 }

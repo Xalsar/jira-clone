@@ -12,6 +12,11 @@ export interface Ticket {
   /** @nullable */
   description: string | null;
   status: TicketStatus;
+  /**
+     * @minLength 1
+     * @pattern ^[0-9a-z]+$
+     */
+  position: string;
   createdAt: string;
   updatedAt: string;
 }

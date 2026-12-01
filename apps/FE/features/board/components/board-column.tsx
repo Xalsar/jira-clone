@@ -1,6 +1,7 @@
 "use client"
 
 import { useDroppable } from "@dnd-kit/core"
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 
 import { Badge } from "@/components/ui/badge"
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty"
@@ -26,6 +27,7 @@ export function BoardColumn({
   const { isOver, setNodeRef } = useDroppable({
     id: status,
   })
+  const ticketIds = tickets.map((ticket) => ticket.id)
 
   return (
     <section
@@ -52,21 +54,23 @@ export function BoardColumn({
         </Badge>
       </div>
 
-      {tickets.length === 0 ? (
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyDescription>No tickets in {label}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <ul className="flex flex-col gap-2.5">
-          {tickets.map((ticket) => (
-            <li key={ticket.id}>
-              <DraggableTicketCard ticket={ticket} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <SortableContext items={ticketIds} strategy={verticalListSortingStrategy}>
+        {tickets.length === 0 ? (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyDescription>No tickets in {label}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ul className="flex flex-col gap-2.5">
+            {tickets.map((ticket) => (
+              <li key={ticket.id}>
+                <DraggableTicketCard ticket={ticket} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </SortableContext>
     </section>
   )
 }

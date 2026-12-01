@@ -1,5 +1,9 @@
+import { generateNKeysBetween } from "fractional-indexing"
+
 import { prisma } from "../lib/prisma.js"
 import type { TicketStatus } from "../schemas/ticket.js"
+
+const POSITION_DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 const SEED_TICKETS: Array<{
   id: string
@@ -57,20 +61,45 @@ const SEED_TICKETS: Array<{
   },
 ]
 
-async function main() {
+function buildSeedTicketsWithPositions() {
+  const grouped = new Map<TicketStatus, typeof SEED_TICKETS>()
   for (const ticket of SEED_TICKETS) {
+    const list = grouped.get(ticket.status) ?? []
+    list.push(ticket)
+    grouped.set(ticket.status, list)
+  }
+
+  return Array.from(grouped.values()).flatMap((columnTickets) => {
+    const positions = generateNKeysBetween(
+      null,
+      null,
+      columnTickets.length,
+      POSITION_DIGITS
+    )
+    return columnTickets.map((ticket, index) => ({
+      ...ticket,
+      position: positions[index]!,
+    }))
+  })
+}
+
+async function main() {
+  const tickets = buildSeedTicketsWithPositions()
+
+  for (const ticket of tickets) {
     await prisma.ticket.upsert({
       where: { id: ticket.id },
       update: {
         title: ticket.title,
         description: ticket.description,
         status: ticket.status,
+        position: ticket.position,
       },
       create: ticket,
     })
   }
 
-  console.log(`Seeded ${SEED_TICKETS.length} tickets.`)
+  console.log(`Seeded ${tickets.length} tickets.`)
 }
 
 try {

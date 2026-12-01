@@ -25,6 +25,12 @@
           "status": {
             "$ref": "#/components/schemas/TicketStatus"
           },
+          "position": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9a-z]+$",
+            "example": "i0"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -41,6 +47,7 @@
           "title",
           "description",
           "status",
+          "position",
           "createdAt",
           "updatedAt"
         ]
@@ -65,15 +72,22 @@
           "error"
         ]
       },
-      "UpdateTicketStatus": {
+      "MoveTicket": {
         "type": "object",
         "properties": {
           "status": {
             "$ref": "#/components/schemas/TicketStatus"
+          },
+          "position": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9a-z]+$",
+            "example": "i0"
           }
         },
         "required": [
-          "status"
+          "status",
+          "position"
         ]
       }
     },
@@ -100,9 +114,9 @@
         }
       }
     },
-    "/tickets/{id}/status": {
+    "/tickets/{id}/move": {
       "patch": {
-        "operationId": "updateTicketStatus",
+        "operationId": "moveTicket",
         "parameters": [
           {
             "schema": {
@@ -120,14 +134,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateTicketStatus"
+                "$ref": "#/components/schemas/MoveTicket"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Updated ticket",
+            "description": "Moved ticket",
             "content": {
               "application/json": {
                 "schema": {

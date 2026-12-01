@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest"
 
 import {
   ErrorResponseSchema,
+  MoveTicketSchema,
   TicketIdParamsSchema,
+  TicketPositionSchema,
   TicketSchema,
   TicketStatusSchema,
-  UpdateTicketStatusSchema,
 } from "./ticket.js"
 
 describe("TicketStatusSchema", () => {
@@ -20,6 +21,16 @@ describe("TicketStatusSchema", () => {
   })
 })
 
+describe("TicketPositionSchema", () => {
+  it("accepts base-36 fractional keys and rejects empty or uppercase keys", () => {
+    expect(TicketPositionSchema.parse("i0")).toBe("i0")
+    expect(TicketPositionSchema.parse("i0i")).toBe("i0i")
+    expect(TicketPositionSchema.safeParse("").success).toBe(false)
+    expect(TicketPositionSchema.safeParse("A0").success).toBe(false)
+    expect(TicketPositionSchema.safeParse("i-0").success).toBe(false)
+  })
+})
+
 describe("TicketIdParamsSchema", () => {
   it("accepts non-empty ids and rejects empty strings", () => {
     expect(TicketIdParamsSchema.parse({ id: "ticket-1" })).toEqual({
@@ -29,13 +40,19 @@ describe("TicketIdParamsSchema", () => {
   })
 })
 
-describe("UpdateTicketStatusSchema", () => {
-  it("validates status update payloads", () => {
-    expect(UpdateTicketStatusSchema.parse({ status: "DONE" })).toEqual({
-      status: "DONE",
-    })
+describe("MoveTicketSchema", () => {
+  it("validates move payloads", () => {
+    expect(MoveTicketSchema.parse({ status: "DONE", position: "i0i" })).toEqual(
+      {
+        status: "DONE",
+        position: "i0i",
+      }
+    )
     expect(
-      UpdateTicketStatusSchema.safeParse({ status: "INVALID" }).success
+      MoveTicketSchema.safeParse({ status: "INVALID", position: "i0" }).success
+    ).toBe(false)
+    expect(
+      MoveTicketSchema.safeParse({ status: "DONE", position: "" }).success
     ).toBe(false)
   })
 })
@@ -55,6 +72,7 @@ describe("TicketSchema", () => {
       title: "Fix login bug",
       description: "Handle expired sessions",
       status: "IN_PROGRESS",
+      position: "i0",
       createdAt: "2026-11-29T12:00:00.000Z",
       updatedAt: "2026-11-29T12:00:00.000Z",
     }
@@ -68,6 +86,7 @@ describe("TicketSchema", () => {
       title: "Ship v1",
       description: null,
       status: "TODO",
+      position: "i1",
       createdAt: "2026-11-29T12:00:00.000Z",
       updatedAt: "2026-11-29T12:00:00.000Z",
     }
@@ -81,6 +100,7 @@ describe("TicketSchema", () => {
       title: "Bad date",
       description: null,
       status: "DONE",
+      position: "i0",
       createdAt: "not-a-date",
       updatedAt: "2026-11-29T12:00:00.000Z",
     })
