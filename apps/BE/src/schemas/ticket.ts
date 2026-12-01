@@ -22,6 +22,28 @@ export const TicketIdParamsSchema = z
   })
   .openapi("TicketIdParams")
 
+export const CreateTicketSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, "Title is required")
+      .max(200, "Title must be 200 characters or fewer")
+      .openapi({ example: "Add ticket creation dialog" }),
+    description: z
+      .string()
+      .trim()
+      .max(5000, "Description must be 5000 characters or fewer")
+      .nullable()
+      .optional()
+      .openapi({
+        example:
+          "Allow creating tickets with title, optional description, and status",
+      }),
+    status: TicketStatusSchema.default("TODO"),
+  })
+  .openapi("CreateTicket")
+
 export const MoveTicketSchema = z
   .object({
     status: TicketStatusSchema,
@@ -55,5 +77,6 @@ export const TicketSchema = z
   .openapi("Ticket")
 
 export type TicketStatus = z.infer<typeof TicketStatusSchema>
+export type CreateTicket = z.infer<typeof CreateTicketSchema>
 export type MoveTicket = z.infer<typeof MoveTicketSchema>
 export type Ticket = z.infer<typeof TicketSchema>

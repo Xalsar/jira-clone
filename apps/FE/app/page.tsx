@@ -1,6 +1,7 @@
 import { AuthGate } from "@/features/auth/auth-gate"
 import { UserMenu } from "@/features/auth/user-menu"
 import { Board } from "@/features/board/board"
+import { NewTicketTrigger } from "@/features/board/store/new-ticket-trigger"
 import { ThemeToggle } from "@/features/theme/theme-toggle"
 
 export default function HomePage() {
@@ -17,6 +18,7 @@ export default function HomePage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <NewTicketTrigger />
             <ThemeToggle />
             <UserMenu />
           </div>

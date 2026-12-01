@@ -72,6 +72,29 @@
           "error"
         ]
       },
+      "CreateTicket": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "example": "Add ticket creation dialog"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 5000,
+            "example": "Allow creating tickets with title, optional description, and status"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TicketStatus"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
       "MoveTicket": {
         "type": "object",
         "properties": {
@@ -107,6 +130,41 @@
                   "items": {
                     "$ref": "#/components/schemas/Ticket"
                   }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createTicket",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTicket"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created ticket",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ticket"
                 }
               }
             }

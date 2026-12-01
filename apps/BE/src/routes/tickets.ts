@@ -1,12 +1,17 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi"
 
 import {
+  CreateTicketSchema,
   ErrorResponseSchema,
   MoveTicketSchema,
   TicketIdParamsSchema,
   TicketSchema,
 } from "../schemas/ticket.js"
-import { listTickets, moveTicket } from "../services/ticketService.js"
+import {
+  createTicket,
+  listTickets,
+  moveTicket,
+} from "../services/ticketService.js"
 
 export const ticketsRouter = new OpenAPIHono()
 
@@ -37,6 +42,46 @@ const listTicketsRoute = createRoute({
 ticketsRouter.openapi(listTicketsRoute, async (c) => {
   const tickets = await listTickets()
   return c.json(tickets, 200)
+})
+
+const createTicketRoute = createRoute({
+  method: "post",
+  path: "/",
+  operationId: "createTicket",
+  request: {
+    body: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: CreateTicketSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: "Created ticket",
+      content: {
+        "application/json": {
+          schema: TicketSchema,
+        },
+      },
+    },
+    401: {
+      description: "Unauthorized",
+      content: {
+        "application/json": {
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
+  },
+})
+
+ticketsRouter.openapi(createTicketRoute, async (c) => {
+  const payload = c.req.valid("json")
+  const ticket = await createTicket(payload)
+  return c.json(ticket, 201)
 })
 
 const moveTicketRoute = createRoute({

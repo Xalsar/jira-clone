@@ -2,9 +2,16 @@
 
 import { useDroppable } from "@dnd-kit/core"
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
+import { Plus } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+} from "@/components/ui/empty"
 import { cn } from "@/lib/utils"
 import type { Ticket, TicketStatus } from "@/src/lib/api/generated/model"
 
@@ -15,6 +22,7 @@ export interface BoardColumnProps {
   label: string
   accentClassName: string
   tickets: Ticket[]
+  onAddTicket: (status: TicketStatus) => void
 }
 
 export function BoardColumn({
@@ -22,6 +30,7 @@ export function BoardColumn({
   label,
   accentClassName,
   tickets,
+  onAddTicket,
 }: BoardColumnProps) {
   const headingId = `column-${status.toLowerCase()}`
   const { isOver, setNodeRef } = useDroppable({
@@ -49,9 +58,20 @@ export function BoardColumn({
             {label}
           </h2>
         </div>
-        <Badge variant="secondary" aria-label={`${tickets.length} tickets`}>
-          {tickets.length}
-        </Badge>
+        <div className="flex items-center gap-1.5">
+          <Badge variant="secondary" aria-label={`${tickets.length} tickets`}>
+            {tickets.length}
+          </Badge>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={`Add ticket to ${label}`}
+            onClick={() => onAddTicket(status)}
+          >
+            <Plus aria-hidden="true" />
+          </Button>
+        </div>
       </div>
 
       <SortableContext items={ticketIds} strategy={verticalListSortingStrategy}>
@@ -60,6 +80,17 @@ export function BoardColumn({
             <EmptyHeader>
               <EmptyDescription>No tickets in {label}</EmptyDescription>
             </EmptyHeader>
+            <EmptyContent>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onAddTicket(status)}
+              >
+                <Plus data-icon="inline-start" aria-hidden="true" />
+                Add ticket
+              </Button>
+            </EmptyContent>
           </Empty>
         ) : (
           <ul className="flex flex-col gap-2.5">

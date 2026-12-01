@@ -16,6 +16,8 @@ vi.mock("../lib/prisma.js", () => ({
   prisma: {
     ticket: {
       findMany: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
       updateManyAndReturn: vi.fn(),
     },
   },
@@ -25,6 +27,8 @@ import { app } from "../app.js"
 import { prisma } from "../lib/prisma.js"
 
 const findManyMock = vi.mocked(prisma.ticket.findMany)
+const findFirstMock = vi.mocked(prisma.ticket.findFirst)
+const createMock = vi.mocked(prisma.ticket.create)
 const updateManyAndReturnMock = vi.mocked(prisma.ticket.updateManyAndReturn)
 
 describe("Auth routes (/api/auth/*)", () => {
@@ -117,6 +121,74 @@ describe("GET /tickets", () => {
 
     expect(res.status).toBe(200)
     await expect(res.json()).resolves.toEqual([])
+  })
+})
+
+describe("POST /tickets", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    authMocks.getSession.mockResolvedValue({ user: { id: "user-1" } })
+  })
+
+  it("returns 401 when unauthenticated", async () => {
+    authMocks.getSession.mockResolvedValue(null)
+
+    const res = await app.request("/tickets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "New ticket" }),
+    })
+
+    expect(res.status).toBe(401)
+    await expect(res.json()).resolves.toEqual({ error: "Unauthorized" })
+    expect(createMock).not.toHaveBeenCalled()
+  })
+
+  it("returns 201 with the created ticket", async () => {
+    const timestamp = new Date("2026-12-01T12:00:00.000Z")
+
+    findFirstMock.mockResolvedValue(null)
+    createMock.mockResolvedValue({
+      id: "ticket-new",
+      title: "Add creation flow",
+      description: "Dialog composer",
+      status: "IN_PROGRESS",
+      position: "i0",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    })
+
+    const res = await app.request("/tickets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: "Add creation flow",
+        description: "Dialog composer",
+        status: "IN_PROGRESS",
+      }),
+    })
+
+    expect(res.status).toBe(201)
+    await expect(res.json()).resolves.toEqual({
+      id: "ticket-new",
+      title: "Add creation flow",
+      description: "Dialog composer",
+      status: "IN_PROGRESS",
+      position: "i0",
+      createdAt: "2026-12-01T12:00:00.000Z",
+      updatedAt: "2026-12-01T12:00:00.000Z",
+    })
+  })
+
+  it("returns 400 when payload is invalid", async () => {
+    const res = await app.request("/tickets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "   " }),
+    })
+
+    expect(res.status).toBe(400)
+    expect(createMock).not.toHaveBeenCalled()
   })
 })
 

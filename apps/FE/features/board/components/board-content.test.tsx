@@ -48,7 +48,13 @@ const sampleTickets: Ticket[] = [
 describe("BoardContent", () => {
   it("renders loading skeletons when loading", () => {
     render(
-      <BoardContent isLoading isError={false} tickets={[]} onRetry={vi.fn()} />
+      <BoardContent
+        isLoading
+        isError={false}
+        tickets={[]}
+        onRetry={vi.fn()}
+        onAddTicket={vi.fn()}
+      />
     )
 
     expect(screen.getByLabelText("Loading board")).toBeInTheDocument()
@@ -59,7 +65,13 @@ describe("BoardContent", () => {
     const onRetry = vi.fn()
 
     render(
-      <BoardContent isLoading={false} isError tickets={[]} onRetry={onRetry} />
+      <BoardContent
+        isLoading={false}
+        isError
+        tickets={[]}
+        onRetry={onRetry}
+        onAddTicket={vi.fn()}
+      />
     )
 
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -69,13 +81,17 @@ describe("BoardContent", () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
-  it("groups and sorts tickets by position across Todo, In progress, and Done columns", () => {
+  it("groups and sorts tickets by position across Todo, In progress, and Done columns", async () => {
+    const user = userEvent.setup()
+    const onAddTicket = vi.fn()
+
     render(
       <BoardContent
         isLoading={false}
         isError={false}
         tickets={sampleTickets}
         onRetry={vi.fn()}
+        onAddTicket={onAddTicket}
       />
     )
 
@@ -90,5 +106,12 @@ describe("BoardContent", () => {
       within(inProgressColumn).getByText("Working ticket")
     ).toBeInTheDocument()
     expect(within(doneColumn).getByText("Completed ticket")).toBeInTheDocument()
+
+    await user.click(
+      within(inProgressColumn).getByRole("button", {
+        name: "Add ticket to In progress",
+      })
+    )
+    expect(onAddTicket).toHaveBeenCalledWith("IN_PROGRESS")
   })
 })

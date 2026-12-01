@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@dnd-kit/core", () => ({
@@ -66,13 +67,17 @@ describe("BoardColumn", () => {
     } as unknown as ReturnType<typeof useDroppable>)
   })
 
-  it("renders heading, count badge, sortable context, and all tickets", () => {
+  it("renders heading, count badge, sortable context, and all tickets", async () => {
+    const user = userEvent.setup()
+    const onAddTicket = vi.fn()
+
     render(
       <BoardColumn
         status="TODO"
         label="Todo"
         accentClassName="bg-muted-foreground/60"
         tickets={tickets}
+        onAddTicket={onAddTicket}
       />
     )
 
@@ -85,20 +90,30 @@ describe("BoardColumn", () => {
     expect(screen.getByLabelText("2 tickets")).toHaveTextContent("2")
     expect(screen.getByText("First task")).toBeInTheDocument()
     expect(screen.getByText("Second task")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Add ticket to Todo" }))
+    expect(onAddTicket).toHaveBeenCalledWith("TODO")
   })
 
-  it("renders an empty column state when there are no tickets", () => {
+  it("renders an actionable empty column state when there are no tickets", async () => {
+    const user = userEvent.setup()
+    const onAddTicket = vi.fn()
+
     render(
       <BoardColumn
         status="DONE"
         label="Done"
         accentClassName="bg-success"
         tickets={[]}
+        onAddTicket={onAddTicket}
       />
     )
 
     expect(screen.getByLabelText("0 tickets")).toHaveTextContent("0")
     expect(screen.getByText("No tickets in Done")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Add ticket" }))
+    expect(onAddTicket).toHaveBeenCalledWith("DONE")
   })
 
   it("marks the column when a dragged card hovers over it", () => {
@@ -113,6 +128,7 @@ describe("BoardColumn", () => {
         label="In progress"
         accentClassName="bg-info"
         tickets={[]}
+        onAddTicket={vi.fn()}
       />
     )
 

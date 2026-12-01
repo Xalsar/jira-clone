@@ -4,15 +4,19 @@ vi.mock("../lib/prisma.js", () => ({
   prisma: {
     ticket: {
       findMany: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
       updateManyAndReturn: vi.fn(),
     },
   },
 }))
 
 import { prisma } from "../lib/prisma.js"
-import { listTickets, moveTicket } from "./ticketService.js"
+import { createTicket, listTickets, moveTicket } from "./ticketService.js"
 
 const findManyMock = vi.mocked(prisma.ticket.findMany)
+const findFirstMock = vi.mocked(prisma.ticket.findFirst)
+const createMock = vi.mocked(prisma.ticket.create)
 const updateManyAndReturnMock = vi.mocked(prisma.ticket.updateManyAndReturn)
 
 describe("ticketService.listTickets", () => {
@@ -70,6 +74,88 @@ describe("ticketService.listTickets", () => {
         updatedAt: "2026-11-29T11:30:00.000Z",
       },
     ])
+  })
+})
+
+describe("ticketService.createTicket", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("places a new ticket at the top of a populated column and trims fields", async () => {
+    const createdAt = new Date("2026-12-01T10:00:00.000Z")
+    const updatedAt = new Date("2026-12-01T10:00:00.000Z")
+
+    findFirstMock.mockResolvedValue({ position: "i0" } as never)
+    createMock.mockResolvedValue({
+      id: "t-new",
+      title: "New ticket",
+      description: "Details",
+      status: "IN_PROGRESS",
+      position: "hz",
+      createdAt,
+      updatedAt,
+    })
+
+    const result = await createTicket({
+      title: "  New ticket  ",
+      description: "  Details  ",
+      status: "IN_PROGRESS",
+    })
+
+    expect(findFirstMock).toHaveBeenCalledWith({
+      where: { status: "IN_PROGRESS" },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+      select: { position: true },
+    })
+    expect(createMock).toHaveBeenCalledWith({
+      data: {
+        title: "New ticket",
+        description: "Details",
+        status: "IN_PROGRESS",
+        position: "hz",
+      },
+    })
+    expect(result).toEqual({
+      id: "t-new",
+      title: "New ticket",
+      description: "Details",
+      status: "IN_PROGRESS",
+      position: "hz",
+      createdAt: "2026-12-01T10:00:00.000Z",
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    })
+  })
+
+  it("generates an initial position in an empty column and normalizes blank description to null", async () => {
+    const timestamp = new Date("2026-12-01T10:00:00.000Z")
+
+    findFirstMock.mockResolvedValue(null)
+    createMock.mockResolvedValue({
+      id: "t-first",
+      title: "First in column",
+      description: null,
+      status: "TODO",
+      position: "i0",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    })
+
+    const result = await createTicket({
+      title: "First in column",
+      description: "   ",
+      status: "TODO",
+    })
+
+    expect(createMock).toHaveBeenCalledWith({
+      data: {
+        title: "First in column",
+        description: null,
+        status: "TODO",
+        position: "i0",
+      },
+    })
+    expect(result.description).toBeNull()
   })
 })
 

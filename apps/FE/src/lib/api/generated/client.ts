@@ -16,6 +16,7 @@ import type {
 } from 'swr/mutation';
 
 import type {
+  CreateTicket,
   ErrorResponse,
   MoveTicket,
   Ticket
@@ -82,6 +83,54 @@ export const useGetTickets = <TError = ErrorResponse>(
   const swrFn = () => getTickets(requestOptions)
 
   const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+
+export const getCreateTicketUrl = () => {
+
+
+
+
+  return `/tickets`
+}
+
+export const createTicket = async (createTicketBody: CreateTicket, options?: Parameters<typeof apiFetch>[1]): Promise<Ticket> => {
+
+  return apiFetch<Ticket>(getCreateTicketUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createTicketBody)
+  }
+);}
+
+
+
+
+export const getCreateTicketMutationFetcher = ( options?: SecondParameter<typeof apiFetch>) => {
+  return (_: Key, { arg }: { arg: CreateTicket }) => {
+    return createTicket(arg, options);
+  }
+}
+export const getCreateTicketMutationKey = () => [`/tickets`] as const;
+
+export type CreateTicketMutationResult = NonNullable<Awaited<ReturnType<typeof createTicket>>>
+
+export const useCreateTicket = <TError = ErrorResponse>(
+   options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof createTicket>>, TError, Key, CreateTicket, Awaited<ReturnType<typeof createTicket>>> & { swrKey?: string }, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+  const {swr: swrOptions, request: requestOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getCreateTicketMutationKey();
+  const swrFn = getCreateTicketMutationFetcher(requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
 
   return {
     swrKey,

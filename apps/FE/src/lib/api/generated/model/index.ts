@@ -5,6 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './createTicket';
 export * from './errorResponse';
 export * from './moveTicket';
 export * from './ticket';

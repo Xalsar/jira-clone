@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  CreateTicketSchema,
   ErrorResponseSchema,
   MoveTicketSchema,
   TicketIdParamsSchema,
@@ -37,6 +38,50 @@ describe("TicketIdParamsSchema", () => {
       id: "ticket-1",
     })
     expect(TicketIdParamsSchema.safeParse({ id: "" }).success).toBe(false)
+  })
+})
+
+describe("CreateTicketSchema", () => {
+  it("validates create payloads, trims strings, and defaults status to TODO", () => {
+    expect(
+      CreateTicketSchema.parse({
+        title: "  Add search bar  ",
+        description: "  Filter tickets by title  ",
+      })
+    ).toEqual({
+      title: "Add search bar",
+      description: "Filter tickets by title",
+      status: "TODO",
+    })
+
+    expect(
+      CreateTicketSchema.parse({
+        title: "Ship release",
+        description: null,
+        status: "DONE",
+      })
+    ).toEqual({
+      title: "Ship release",
+      description: null,
+      status: "DONE",
+    })
+  })
+
+  it("rejects empty titles, overly long fields, and invalid statuses", () => {
+    expect(CreateTicketSchema.safeParse({ title: "   " }).success).toBe(false)
+    expect(
+      CreateTicketSchema.safeParse({ title: "a".repeat(201) }).success
+    ).toBe(false)
+    expect(
+      CreateTicketSchema.safeParse({
+        title: "Valid",
+        description: "a".repeat(5001),
+      }).success
+    ).toBe(false)
+    expect(
+      CreateTicketSchema.safeParse({ title: "Valid", status: "INVALID" })
+        .success
+    ).toBe(false)
   })
 })
 

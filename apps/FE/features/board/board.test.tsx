@@ -70,13 +70,20 @@ vi.mock("./hooks/use-board-dnd", () => ({
   useBoardDnd: vi.fn(),
 }))
 
+vi.mock("./hooks/use-create-ticket", () => ({
+  useCreateTicket: vi.fn(),
+}))
+
 import { useGetTickets } from "@/src/lib/api/generated/client"
 
 import { Board } from "./board"
 import { useBoardDnd } from "./hooks/use-board-dnd"
+import { useCreateTicket } from "./hooks/use-create-ticket"
+import { useCreateTicketStore } from "./store/create-ticket-store"
 
 const useGetTicketsMock = vi.mocked(useGetTickets)
 const useBoardDndMock = vi.mocked(useBoardDnd)
+const useCreateTicketMock = vi.mocked(useCreateTicket)
 
 const sampleTickets = [
   {
@@ -96,10 +103,23 @@ describe("Board", () => {
   const handleDragOver = vi.fn()
   const handleDragCancel = vi.fn()
   const handleDragEnd = vi.fn()
+  const createTicketMock = vi.fn()
+  const clearSubmitErrorMock = vi.fn()
 
   beforeEach(() => {
     vi.clearAllMocks()
     latestDndProps = {}
+    useCreateTicketStore.setState({
+      isOpen: false,
+      defaultStatus: "TODO",
+      openCount: 0,
+    })
+    useCreateTicketMock.mockReturnValue({
+      createTicket: createTicketMock,
+      isSubmitting: false,
+      submitError: null,
+      clearSubmitError: clearSubmitErrorMock,
+    })
     useBoardDndMock.mockReturnValue({
       sensors,
       activeTicket: null,
@@ -187,5 +207,67 @@ describe("Board", () => {
     expect(screen.getByTestId("drag-overlay")).toHaveTextContent(
       "Seeded ticket"
     )
+  })
+
+  it("opens the create dialog from a column button, submits, and closes on success", async () => {
+    const user = userEvent.setup()
+    createTicketMock.mockResolvedValue({
+      ...sampleTickets[0],
+      id: "new-1",
+      title: "Created from column",
+      status: "IN_PROGRESS",
+    })
+    useGetTicketsMock.mockReturnValue({
+      data: sampleTickets,
+      error: undefined,
+      isLoading: false,
+      mutate: vi.fn(),
+    } as unknown as ReturnType<typeof useGetTickets>)
+
+    render(<Board />)
+
+    await user.click(
+      screen.getByRole("button", { name: "Add ticket to In progress" })
+    )
+    expect(screen.getByRole("dialog", { name: "New ticket" })).toBeVisible()
+
+    await user.type(screen.getByLabelText("Title"), "Created from column")
+    await user.click(screen.getByRole("button", { name: "Create ticket" }))
+
+    expect(createTicketMock).toHaveBeenCalledWith({
+      title: "Created from column",
+      description: null,
+      status: "IN_PROGRESS",
+    })
+    expect(
+      screen.queryByRole("dialog", { name: "New ticket" })
+    ).not.toBeInTheDocument()
+  })
+
+  it("keeps the dialog open when creation fails and supports shortcut + cancel dismissal", async () => {
+    const user = userEvent.setup()
+    createTicketMock.mockResolvedValue(null)
+    useGetTicketsMock.mockReturnValue({
+      data: sampleTickets,
+      error: undefined,
+      isLoading: false,
+      mutate: vi.fn(),
+    } as unknown as ReturnType<typeof useGetTickets>)
+
+    render(<Board />)
+
+    await user.keyboard("c")
+    expect(screen.getByRole("dialog", { name: "New ticket" })).toBeVisible()
+
+    await user.type(screen.getByLabelText("Title"), "Retry me")
+    await user.click(screen.getByRole("button", { name: "Create ticket" }))
+
+    expect(screen.getByRole("dialog", { name: "New ticket" })).toBeVisible()
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(
+      screen.queryByRole("dialog", { name: "New ticket" })
+    ).not.toBeInTheDocument()
+    expect(clearSubmitErrorMock).toHaveBeenCalled()
   })
 })

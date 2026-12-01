@@ -10,36 +10,16 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Ticket, TicketStatus } from "@/src/lib/api/generated/model"
 
+import { BOARD_COLUMNS } from "../lib/board-columns"
 import { getColumnTickets } from "../lib/ticket-order"
 import { BoardColumn } from "./board-column"
-
-const BOARD_COLUMNS: ReadonlyArray<{
-  status: TicketStatus
-  label: string
-  accentClassName: string
-}> = [
-  {
-    status: "TODO",
-    label: "Todo",
-    accentClassName: "bg-muted-foreground/60",
-  },
-  {
-    status: "IN_PROGRESS",
-    label: "In progress",
-    accentClassName: "bg-info",
-  },
-  {
-    status: "DONE",
-    label: "Done",
-    accentClassName: "bg-success",
-  },
-]
 
 export interface BoardContentProps {
   isLoading: boolean
   isError: boolean
   tickets: Ticket[]
   onRetry: () => void
+  onAddTicket: (status: TicketStatus) => void
 }
 
 export function BoardContent({
@@ -47,6 +27,7 @@ export function BoardContent({
   isError,
   tickets,
   onRetry,
+  onAddTicket,
 }: BoardContentProps) {
   if (isLoading) {
     return (
@@ -97,6 +78,7 @@ export function BoardContent({
           label={column.label}
           accentClassName={column.accentClassName}
           tickets={getColumnTickets(tickets, column.status)}
+          onAddTicket={onAddTicket}
         />
       ))}
     </div>
