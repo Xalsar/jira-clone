@@ -4,6 +4,7 @@ import { useGetTickets } from "@/src/lib/api/generated/client"
 
 import { TicketDetailDialog } from "./components/ticket-detail-dialog"
 import { useEditTicket } from "./hooks/use-edit-ticket"
+import { useTicketEditSession } from "./hooks/use-ticket-edit-session"
 import { useEditTicketStore } from "./store/edit-ticket-store"
 
 export function TicketDetail() {
@@ -23,14 +24,21 @@ export function TicketDetail() {
     closeDialog()
   }
 
+  const editSession = useTicketEditSession({
+    ticket: selectedTicket,
+    isSaving,
+    saveError,
+    editTicket,
+    clearSaveError,
+    onClose: handleClose,
+  })
+
   return (
     <TicketDetailDialog
       ticket={selectedTicket}
       isSaving={isSaving}
       saveError={saveError}
-      onClose={handleClose}
-      onUpdateTicket={editTicket}
-      onClearSaveError={clearSaveError}
+      editSession={editSession}
     />
   )
 }

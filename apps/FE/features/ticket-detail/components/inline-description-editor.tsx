@@ -1,6 +1,6 @@
 "use client"
 
-import { type KeyboardEvent, useState } from "react"
+import { type KeyboardEvent, type RefObject, useState } from "react"
 import { Pencil } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -9,12 +9,20 @@ import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 
+function normalizeDescription(value: string): string | null {
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : null
+}
+
 export interface InlineDescriptionEditorProps {
   description: string | null
   isEditing: boolean
   isSaving: boolean
+  textareaRef?: RefObject<HTMLTextAreaElement | null>
   onStartEdit: () => void
   onCancelEdit: () => void
+  onRequestCancel?: () => void
+  onDirtyChange?: (isDirty: boolean) => void
   onSave: (nextDescription: string | null) => Promise<boolean>
   onClearSaveError: () => void
 }
@@ -22,7 +30,10 @@ export interface InlineDescriptionEditorProps {
 interface DescriptionTextareaProps {
   initialDescription: string | null
   isSaving: boolean
+  textareaRef?: RefObject<HTMLTextAreaElement | null>
   onCancelEdit: () => void
+  onRequestCancel?: () => void
+  onDirtyChange?: (isDirty: boolean) => void
   onSave: (nextDescription: string | null) => Promise<boolean>
   onClearSaveError: () => void
 }
@@ -30,7 +41,10 @@ interface DescriptionTextareaProps {
 function DescriptionTextarea({
   initialDescription,
   isSaving,
+  textareaRef,
   onCancelEdit,
+  onRequestCancel,
+  onDirtyChange,
   onSave,
   onClearSaveError,
 }: DescriptionTextareaProps) {
@@ -41,8 +55,7 @@ function DescriptionTextarea({
       return
     }
 
-    const trimmed = draft.trim()
-    const nextDescription = trimmed.length > 0 ? trimmed : null
+    const nextDescription = normalizeDescription(draft)
 
     if (nextDescription === initialDescription) {
       onCancelEdit()
@@ -62,13 +75,19 @@ function DescriptionTextarea({
     if (event.key === "Escape") {
       event.preventDefault()
       event.stopPropagation()
-      onCancelEdit()
+      const isDirty = normalizeDescription(draft) !== initialDescription
+      if (isDirty && onRequestCancel) {
+        onRequestCancel()
+      } else {
+        onCancelEdit()
+      }
     }
   }
 
   return (
     <div className="flex flex-col gap-2.5">
       <Textarea
+        ref={textareaRef}
         aria-label="Ticket description"
         autoFocus
         rows={4}
@@ -77,7 +96,11 @@ function DescriptionTextarea({
         placeholder="Add context, acceptance criteria, or links..."
         value={draft}
         onChange={(event) => {
-          setDraft(event.target.value)
+          const nextDraft = event.target.value
+          setDraft(nextDraft)
+          onDirtyChange?.(
+            normalizeDescription(nextDraft) !== initialDescription
+          )
           onClearSaveError()
         }}
         onKeyDown={handleKeyDown}
@@ -121,8 +144,11 @@ export function InlineDescriptionEditor({
   description,
   isEditing,
   isSaving,
+  textareaRef,
   onStartEdit,
   onCancelEdit,
+  onRequestCancel,
+  onDirtyChange,
   onSave,
   onClearSaveError,
 }: InlineDescriptionEditorProps) {
@@ -133,7 +159,10 @@ export function InlineDescriptionEditor({
         <DescriptionTextarea
           initialDescription={description}
           isSaving={isSaving}
+          textareaRef={textareaRef}
           onCancelEdit={onCancelEdit}
+          onRequestCancel={onRequestCancel}
+          onDirtyChange={onDirtyChange}
           onSave={onSave}
           onClearSaveError={onClearSaveError}
         />
