@@ -5,9 +5,15 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './createLabel';
 export * from './createTicket';
 export * from './errorResponse';
+export * from './label';
+export * from './labelColor';
+export * from './labelWithUsage';
 export * from './moveTicket';
+export * from './setTicketLabels';
 export * from './ticket';
 export * from './ticketStatus';
+export * from './updateLabel';
 export * from './updateTicket';

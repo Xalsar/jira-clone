@@ -13,6 +13,18 @@ enum TicketStatus {
   DONE
 }
 
+enum LabelColor {
+  GRAY
+  RED
+  ORANGE
+  AMBER
+  GREEN
+  TEAL
+  BLUE
+  PURPLE
+  PINK
+}
+
 model Ticket {
   id          String       @id @default(cuid())
   title       String
@@ -23,8 +35,22 @@ model Ticket {
   updatedAt   DateTime     @updatedAt
   ownerId     String
   owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  labels      Label[]
 
   @@index([ownerId, status, position])
+}
+
+model Label {
+  id        String     @id @default(cuid())
+  name      String
+  color     LabelColor @default(GRAY)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  ownerId   String
+  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  tickets   Ticket[]
+
+  @@unique([ownerId, name])
 }
 
 model User {
@@ -38,6 +64,7 @@ model User {
   sessions      Session[]
   accounts      Account[]
   tickets       Ticket[]
+  labels        Label[]
 
   @@unique([email])
   @@map("user")

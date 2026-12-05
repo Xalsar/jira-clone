@@ -13,6 +13,16 @@ describe("toTicketDto", () => {
       createdAt: new Date("2026-11-29T10:00:00.000Z"),
       updatedAt: new Date("2026-11-30T15:30:00.000Z"),
       ownerId: "user-1",
+      labels: [
+        {
+          id: "label-1",
+          name: "bug",
+          color: "RED",
+          createdAt: new Date("2026-11-29T10:00:00.000Z"),
+          updatedAt: new Date("2026-11-29T10:00:00.000Z"),
+          ownerId: "user-1",
+        },
+      ],
     })
 
     expect(dto).toEqual({
@@ -21,6 +31,7 @@ describe("toTicketDto", () => {
       description: "Move between columns",
       status: "IN_PROGRESS",
       position: "i0",
+      labels: [{ id: "label-1", name: "bug", color: "RED" }],
       createdAt: "2026-11-29T10:00:00.000Z",
       updatedAt: "2026-11-30T15:30:00.000Z",
     })
@@ -36,6 +47,7 @@ describe("toTicketDto", () => {
       createdAt: new Date("2026-11-29T10:00:00.000Z"),
       updatedAt: new Date("2026-11-29T10:00:00.000Z"),
       ownerId: "user-1",
+      labels: [],
     })
 
     expect(dto.description).toBeNull()

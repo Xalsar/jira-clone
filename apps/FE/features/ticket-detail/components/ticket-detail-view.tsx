@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Pencil, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -14,6 +15,8 @@ export interface TicketDetailViewProps {
   onStartEdit: () => void
   onChangeStatus: (status: TicketStatus) => void
   onRequestDelete: () => void
+  /** The Labels field, rendered under the status. */
+  labelsField?: ReactNode
 }
 
 /** Read-only ticket details. Status still changes instantly; the rest needs Edit. */
@@ -24,6 +27,7 @@ export function TicketDetailView({
   onStartEdit,
   onChangeStatus,
   onRequestDelete,
+  labelsField,
 }: TicketDetailViewProps) {
   return (
     <>
@@ -36,6 +40,8 @@ export function TicketDetailView({
         disabled={isSaving}
         onChange={onChangeStatus}
       />
+
+      {labelsField}
 
       <Field>
         <FieldTitle>Description</FieldTitle>

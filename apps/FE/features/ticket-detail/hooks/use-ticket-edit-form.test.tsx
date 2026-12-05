@@ -15,6 +15,7 @@ const ticket: Ticket = {
   description: null,
   status: "TODO",
   position: "i0",
+  labels: [],
   createdAt: "2026-11-29T12:00:00.000Z",
   updatedAt: "2026-12-01T14:30:00.000Z",
 }

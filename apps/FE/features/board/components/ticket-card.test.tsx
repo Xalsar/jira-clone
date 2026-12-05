@@ -12,6 +12,7 @@ const baseTicket: Ticket = {
   description: "Render three columns",
   status: "TODO",
   position: "i0",
+  labels: [],
   createdAt: "2026-11-29T12:00:00.000Z",
   updatedAt: "2026-11-29T12:00:00.000Z",
 }
@@ -59,5 +60,22 @@ describe("TicketCard", () => {
     )
     expect(onSelect).toHaveBeenCalledTimes(1)
     expect(screen.getByRole("button", { name: "Handle" })).toBeInTheDocument()
+  })
+
+  it("lists the ticket's labels only when it has some", () => {
+    const { rerender } = render(<TicketCard ticket={baseTicket} />)
+    expect(screen.queryByRole("list", { name: "Labels" })).toBeNull()
+
+    rerender(
+      <TicketCard
+        ticket={{
+          ...baseTicket,
+          labels: [{ id: "l-bug", name: "bug", color: "RED" }],
+        }}
+      />
+    )
+    expect(screen.getByRole("list", { name: "Labels" })).toHaveTextContent(
+      "bug"
+    )
   })
 })

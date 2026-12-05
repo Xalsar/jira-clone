@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { Prisma } from "@prisma/client"
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 
 const authMocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -19,7 +20,7 @@ vi.mock("../lib/prisma.js", () => ({
       findFirst: vi.fn(),
       findUnique: vi.fn(),
       create: vi.fn(),
-      updateManyAndReturn: vi.fn(),
+      update: vi.fn(),
       deleteMany: vi.fn(),
     },
   },
@@ -27,12 +28,32 @@ vi.mock("../lib/prisma.js", () => ({
 
 import { app } from "../app.js"
 import { prisma } from "../lib/prisma.js"
+import type { PrismaTicketWithLabels } from "../mappers/ticketMapper.js"
 
-const findManyMock = vi.mocked(prisma.ticket.findMany)
+const findManyMock = vi.mocked(prisma.ticket.findMany) as unknown as Mock<
+  () => Promise<PrismaTicketWithLabels[]>
+>
 const findFirstMock = vi.mocked(prisma.ticket.findFirst)
-const findUniqueMock = vi.mocked(prisma.ticket.findUnique)
-const createMock = vi.mocked(prisma.ticket.create)
-const updateManyAndReturnMock = vi.mocked(prisma.ticket.updateManyAndReturn)
+const findUniqueMock = vi.mocked(prisma.ticket.findUnique) as unknown as Mock<
+  () => Promise<PrismaTicketWithLabels | null>
+>
+const createMock = vi.mocked(prisma.ticket.create) as unknown as Mock<
+  () => Promise<PrismaTicketWithLabels>
+>
+const updateMock = vi.mocked(prisma.ticket.update) as unknown as Mock<
+  () => Promise<PrismaTicketWithLabels>
+>
+
+const WITH_LABELS = {
+  labels: { orderBy: [{ name: "asc" }, { id: "asc" }] },
+}
+
+function notFoundError() {
+  return new Prisma.PrismaClientKnownRequestError("Record not found", {
+    code: "P2025",
+    clientVersion: "6.19.3",
+  })
+}
 const deleteManyMock = vi.mocked(prisma.ticket.deleteMany)
 
 describe("Auth routes (/api/auth/*)", () => {
@@ -100,6 +121,7 @@ describe("GET /tickets", () => {
         createdAt: timestamp,
         updatedAt: timestamp,
         ownerId: "user-1",
+        labels: [],
       },
     ])
 
@@ -113,6 +135,7 @@ describe("GET /tickets", () => {
         description: "Three columns",
         status: "IN_PROGRESS",
         position: "i0",
+        labels: [],
         createdAt: "2026-11-29T12:00:00.000Z",
         updatedAt: "2026-11-29T12:00:00.000Z",
       },
@@ -162,6 +185,7 @@ describe("POST /tickets", () => {
       createdAt: timestamp,
       updatedAt: timestamp,
       ownerId: "user-1",
+      labels: [],
     })
 
     const res = await app.request("/tickets", {
@@ -181,6 +205,7 @@ describe("POST /tickets", () => {
       description: "Dialog composer",
       status: "IN_PROGRESS",
       position: "i0",
+      labels: [],
       createdAt: "2026-12-01T12:00:00.000Z",
       updatedAt: "2026-12-01T12:00:00.000Z",
     })
@@ -215,25 +240,24 @@ describe("PATCH /tickets/:id/move", () => {
 
     expect(res.status).toBe(401)
     await expect(res.json()).resolves.toEqual({ error: "Unauthorized" })
-    expect(updateManyAndReturnMock).not.toHaveBeenCalled()
+    expect(updateMock).not.toHaveBeenCalled()
   })
 
   it("returns 200 with the moved ticket", async () => {
     const createdAt = new Date("2026-11-29T12:00:00.000Z")
     const updatedAt = new Date("2026-11-30T15:00:00.000Z")
 
-    updateManyAndReturnMock.mockResolvedValue([
-      {
-        id: "seed-1",
-        title: "Build board",
-        description: "Three columns",
-        status: "DONE",
-        position: "i0i",
-        createdAt,
-        updatedAt,
-        ownerId: "user-1",
-      },
-    ])
+    updateMock.mockResolvedValue({
+      id: "seed-1",
+      title: "Build board",
+      description: "Three columns",
+      status: "DONE",
+      position: "i0i",
+      createdAt,
+      updatedAt,
+      ownerId: "user-1",
+      labels: [],
+    })
 
     const res = await app.request("/tickets/seed-1/move", {
       method: "PATCH",
@@ -248,6 +272,7 @@ describe("PATCH /tickets/:id/move", () => {
       description: "Three columns",
       status: "DONE",
       position: "i0i",
+      labels: [],
       createdAt: "2026-11-29T12:00:00.000Z",
       updatedAt: "2026-11-30T15:00:00.000Z",
     })
@@ -261,7 +286,7 @@ describe("PATCH /tickets/:id/move", () => {
     })
 
     expect(res.status).toBe(400)
-    expect(updateManyAndReturnMock).not.toHaveBeenCalled()
+    expect(updateMock).not.toHaveBeenCalled()
 
     const badPosRes = await app.request("/tickets/seed-1/move", {
       method: "PATCH",
@@ -270,11 +295,11 @@ describe("PATCH /tickets/:id/move", () => {
     })
 
     expect(badPosRes.status).toBe(400)
-    expect(updateManyAndReturnMock).not.toHaveBeenCalled()
+    expect(updateMock).not.toHaveBeenCalled()
   })
 
   it("returns 404 when the ticket does not exist", async () => {
-    updateManyAndReturnMock.mockResolvedValue([])
+    updateMock.mockRejectedValue(notFoundError())
 
     const res = await app.request("/tickets/missing/move", {
       method: "PATCH",
@@ -320,19 +345,19 @@ describe("PATCH /tickets/:id", () => {
       createdAt,
       updatedAt: createdAt,
       ownerId: "user-1",
+      labels: [],
     })
-    updateManyAndReturnMock.mockResolvedValue([
-      {
-        id: "seed-1",
-        title: "Refine board",
-        description: "Support inline editing",
-        status: "TODO",
-        position: "i0",
-        createdAt,
-        updatedAt,
-        ownerId: "user-1",
-      },
-    ])
+    updateMock.mockResolvedValue({
+      id: "seed-1",
+      title: "Refine board",
+      description: "Support inline editing",
+      status: "TODO",
+      position: "i0",
+      createdAt,
+      updatedAt,
+      ownerId: "user-1",
+      labels: [],
+    })
 
     const res = await app.request("/tickets/seed-1", {
       method: "PATCH",
@@ -350,6 +375,7 @@ describe("PATCH /tickets/:id", () => {
       description: "Support inline editing",
       status: "TODO",
       position: "i0",
+      labels: [],
       createdAt: "2026-11-29T12:00:00.000Z",
       updatedAt: "2026-12-01T15:00:00.000Z",
     })
@@ -453,6 +479,7 @@ describe("ticket ownership", () => {
       createdAt: timestamp,
       updatedAt: timestamp,
       ownerId: "user-2",
+      labels: [],
     })
 
     const res = await app.request("/tickets", {
@@ -467,11 +494,12 @@ describe("ticket ownership", () => {
     )
     expect(createMock).toHaveBeenCalledWith({
       data: expect.objectContaining({ ownerId: "user-2" }),
+      include: WITH_LABELS,
     })
   })
 
   it("returns 404 when moving another user's ticket", async () => {
-    updateManyAndReturnMock.mockResolvedValue([])
+    updateMock.mockRejectedValue(notFoundError())
 
     const res = await app.request("/tickets/someone-elses/move", {
       method: "PATCH",
@@ -480,7 +508,7 @@ describe("ticket ownership", () => {
     })
 
     expect(res.status).toBe(404)
-    expect(updateManyAndReturnMock).toHaveBeenCalledWith(
+    expect(updateMock).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "someone-elses", ownerId: "user-2" },
       })
@@ -499,8 +527,9 @@ describe("ticket ownership", () => {
     expect(res.status).toBe(404)
     expect(findUniqueMock).toHaveBeenCalledWith({
       where: { id: "someone-elses", ownerId: "user-2" },
+      include: WITH_LABELS,
     })
-    expect(updateManyAndReturnMock).not.toHaveBeenCalled()
+    expect(updateMock).not.toHaveBeenCalled()
   })
 
   it("returns 404 when deleting another user's ticket", async () => {

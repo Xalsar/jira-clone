@@ -14,16 +14,23 @@ vi.mock("./hooks/use-delete-ticket", () => ({
   useDeleteTicket: vi.fn(),
 }))
 
+vi.mock("./hooks/use-ticket-labels", () => ({
+  useTicketLabels: vi.fn(),
+}))
+
 import { useGetTickets } from "@/src/lib/api/generated/client"
 
 import { useDeleteTicket } from "./hooks/use-delete-ticket"
 import { useEditTicket } from "./hooks/use-edit-ticket"
+import { useTicketLabels } from "./hooks/use-ticket-labels"
 import { useEditTicketStore } from "./store/edit-ticket-store"
 import { TicketDetail } from "./ticket-detail"
 
 const useGetTicketsMock = vi.mocked(useGetTickets)
 const useEditTicketMock = vi.mocked(useEditTicket)
 const useDeleteTicketMock = vi.mocked(useDeleteTicket)
+const useTicketLabelsMock = vi.mocked(useTicketLabels)
+const toggleLabelMock = vi.fn()
 
 const sampleTickets = [
   {
@@ -32,6 +39,7 @@ const sampleTickets = [
     description: "From API",
     status: "TODO" as const,
     position: "i0",
+    labels: [{ id: "l-bug", name: "bug", color: "RED" as const }],
     createdAt: "2026-11-29T12:00:00.000Z",
     updatedAt: "2026-11-29T12:00:00.000Z",
   },
@@ -51,6 +59,20 @@ describe("TicketDetail", () => {
       isSaving: false,
       saveError: null,
       clearSaveError: clearSaveErrorMock,
+    })
+    useTicketLabelsMock.mockReturnValue({
+      labels: [],
+      isLoading: false,
+      selectedIds: ["l-bug"],
+      isPickerOpen: false,
+      query: "",
+      canCreate: false,
+      isCreating: false,
+      changePickerOpen: vi.fn(),
+      changeQuery: vi.fn(),
+      toggleLabel: toggleLabelMock,
+      createAndAdd: vi.fn(),
+      manageLabels: vi.fn(),
     })
     useDeleteTicketMock.mockReturnValue({
       deleteTicket: deleteTicketMock,
@@ -143,5 +165,19 @@ describe("TicketDetail", () => {
     rerender(<TicketDetail />)
     expect(screen.queryByText("Delete this ticket?")).not.toBeInTheDocument()
     expect(deleteTicketMock).not.toHaveBeenCalled()
+  })
+
+  it("shows the ticket's labels and removes one from its badge", async () => {
+    const user = userEvent.setup()
+    useGetTicketsMock.mockReturnValue({
+      data: sampleTickets,
+    } as unknown as ReturnType<typeof useGetTickets>)
+    useEditTicketStore.setState({ selectedTicketId: "seed-1" })
+
+    render(<TicketDetail />)
+
+    expect(useTicketLabelsMock).toHaveBeenCalledWith(sampleTickets[0])
+    await user.click(screen.getByRole("button", { name: "Remove label bug" }))
+    expect(toggleLabelMock).toHaveBeenCalledWith("l-bug")
   })
 })

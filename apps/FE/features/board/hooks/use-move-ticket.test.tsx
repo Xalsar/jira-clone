@@ -31,6 +31,7 @@ const ticketA: Ticket = {
   description: "Details",
   status: "TODO",
   position: "i0",
+  labels: [],
   createdAt: "2026-11-29T10:00:00.000Z",
   updatedAt: "2026-11-29T10:00:00.000Z",
 }
@@ -41,6 +42,7 @@ const ticketB: Ticket = {
   description: null,
   status: "TODO",
   position: "i1",
+  labels: [],
   createdAt: "2026-11-29T11:00:00.000Z",
   updatedAt: "2026-11-29T11:00:00.000Z",
 }

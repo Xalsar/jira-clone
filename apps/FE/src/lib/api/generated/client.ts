@@ -17,10 +17,14 @@ import type {
 } from 'swr/mutation';
 
 import type {
+  CreateLabel,
   CreateTicket,
   ErrorResponse,
+  LabelWithUsage,
   MoveTicket,
+  SetTicketLabels,
   Ticket,
+  UpdateLabel,
   UpdateTicket
 } from './model';
 
@@ -277,6 +281,243 @@ export const useDeleteTicket = <TError = ErrorResponse>(
 
   const swrKey = swrOptions?.swrKey ?? getDeleteTicketMutationKey(id);
   const swrFn = getDeleteTicketMutationFetcher(id, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+
+export const getSetTicketLabelsUrl = (id: string,) => {
+
+
+
+
+  return `/tickets/${id}/labels`
+}
+
+export const setTicketLabels = async (id: string,
+    setTicketLabelsBody: SetTicketLabels, options?: Parameters<typeof apiFetch>[1]): Promise<Ticket> => {
+
+  return apiFetch<Ticket>(getSetTicketLabelsUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setTicketLabelsBody)
+  }
+);}
+
+
+
+
+export const getSetTicketLabelsMutationFetcher = (id: string, options?: SecondParameter<typeof apiFetch>) => {
+  return (_: Key, { arg }: { arg: SetTicketLabels }) => {
+    return setTicketLabels(id, arg, options);
+  }
+}
+export const getSetTicketLabelsMutationKey = (id: string,) => [`/tickets/${id}/labels`] as const;
+
+export type SetTicketLabelsMutationResult = NonNullable<Awaited<ReturnType<typeof setTicketLabels>>>
+
+export const useSetTicketLabels = <TError = ErrorResponse>(
+  id: string, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof setTicketLabels>>, TError, Key, SetTicketLabels, Awaited<ReturnType<typeof setTicketLabels>>> & { swrKey?: string }, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+  const {swr: swrOptions, request: requestOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getSetTicketLabelsMutationKey(id);
+  const swrFn = getSetTicketLabelsMutationFetcher(id, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+
+export const getGetLabelsUrl = () => {
+
+
+
+
+  return `/labels`
+}
+
+export const getLabels = async ( options?: Parameters<typeof apiFetch>[1]): Promise<LabelWithUsage[]> => {
+
+  return apiFetch<LabelWithUsage[]>(getGetLabelsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+export const getGetLabelsKey = () => [`/labels`] as const;
+
+export type GetLabelsQueryResult = NonNullable<Awaited<ReturnType<typeof getLabels>>>
+
+export const useGetLabels = <TError = ErrorResponse>(
+   options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof getLabels>>, TError> & { swrKey?: Key, enabled?: boolean }, request?: SecondParameter<typeof apiFetch> }
+) => {
+  const {swr: swrOptions, request: requestOptions} = options ?? {}
+
+  const isEnabled = swrOptions?.enabled !== false
+  const swrKey = swrOptions?.swrKey ?? (() => isEnabled ? getGetLabelsKey() : null);
+  const swrFn = () => getLabels(requestOptions)
+
+  const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+
+export const getCreateLabelUrl = () => {
+
+
+
+
+  return `/labels`
+}
+
+export const createLabel = async (createLabelBody: CreateLabel, options?: Parameters<typeof apiFetch>[1]): Promise<LabelWithUsage> => {
+
+  return apiFetch<LabelWithUsage>(getCreateLabelUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createLabelBody)
+  }
+);}
+
+
+
+
+export const getCreateLabelMutationFetcher = ( options?: SecondParameter<typeof apiFetch>) => {
+  return (_: Key, { arg }: { arg: CreateLabel }) => {
+    return createLabel(arg, options);
+  }
+}
+export const getCreateLabelMutationKey = () => [`/labels`] as const;
+
+export type CreateLabelMutationResult = NonNullable<Awaited<ReturnType<typeof createLabel>>>
+
+export const useCreateLabel = <TError = ErrorResponse>(
+   options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof createLabel>>, TError, Key, CreateLabel, Awaited<ReturnType<typeof createLabel>>> & { swrKey?: string }, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+  const {swr: swrOptions, request: requestOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getCreateLabelMutationKey();
+  const swrFn = getCreateLabelMutationFetcher(requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+
+export const getUpdateLabelUrl = (id: string,) => {
+
+
+
+
+  return `/labels/${id}`
+}
+
+export const updateLabel = async (id: string,
+    updateLabelBody: UpdateLabel, options?: Parameters<typeof apiFetch>[1]): Promise<LabelWithUsage> => {
+
+  return apiFetch<LabelWithUsage>(getUpdateLabelUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateLabelBody)
+  }
+);}
+
+
+
+
+export const getUpdateLabelMutationFetcher = (id: string, options?: SecondParameter<typeof apiFetch>) => {
+  return (_: Key, { arg }: { arg: UpdateLabel }) => {
+    return updateLabel(id, arg, options);
+  }
+}
+export const getUpdateLabelMutationKey = (id: string,) => [`/labels/${id}`] as const;
+
+export type UpdateLabelMutationResult = NonNullable<Awaited<ReturnType<typeof updateLabel>>>
+
+export const useUpdateLabel = <TError = ErrorResponse>(
+  id: string, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof updateLabel>>, TError, Key, UpdateLabel, Awaited<ReturnType<typeof updateLabel>>> & { swrKey?: string }, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+  const {swr: swrOptions, request: requestOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getUpdateLabelMutationKey(id);
+  const swrFn = getUpdateLabelMutationFetcher(id, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+
+export const getDeleteLabelUrl = (id: string,) => {
+
+
+
+
+  return `/labels/${id}`
+}
+
+export const deleteLabel = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeleteLabelUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteLabelMutationFetcher = (id: string, options?: SecondParameter<typeof apiFetch>) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return deleteLabel(id, options);
+  }
+}
+export const getDeleteLabelMutationKey = (id: string,) => [`/labels/${id}`] as const;
+
+export type DeleteLabelMutationResult = NonNullable<Awaited<ReturnType<typeof deleteLabel>>>
+
+export const useDeleteLabel = <TError = ErrorResponse>(
+  id: string, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof deleteLabel>>, TError, Key, Arguments, Awaited<ReturnType<typeof deleteLabel>>> & { swrKey?: string }, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+  const {swr: swrOptions, request: requestOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getDeleteLabelMutationKey(id);
+  const swrFn = getDeleteLabelMutationFetcher(id, requestOptions);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions)
 

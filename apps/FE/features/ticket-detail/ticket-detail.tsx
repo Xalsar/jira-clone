@@ -3,10 +3,12 @@
 import { useGetTickets } from "@/src/lib/api/generated/client"
 
 import { TicketDetailDialog } from "./components/ticket-detail-dialog"
+import { TicketLabelsField } from "./components/ticket-labels-field"
 import { useDeleteTicket } from "./hooks/use-delete-ticket"
 import { useEditTicket } from "./hooks/use-edit-ticket"
 import { useTicketDeleteConfirm } from "./hooks/use-ticket-delete-confirm"
 import { useTicketEditForm } from "./hooks/use-ticket-edit-form"
+import { useTicketLabels } from "./hooks/use-ticket-labels"
 import { useEditTicketStore } from "./store/edit-ticket-store"
 
 export function TicketDetail() {
@@ -23,6 +25,8 @@ export function TicketDetail() {
       ? ((tickets ?? []).find((ticket) => ticket.id === selectedTicketId) ??
         null)
       : null
+
+  const ticketLabels = useTicketLabels(selectedTicket)
 
   const deleteConfirm = useTicketDeleteConfirm({
     ticket: selectedTicket,
@@ -53,6 +57,15 @@ export function TicketDetail() {
       isDeleting={isDeleting}
       deleteError={deleteError}
       deleteConfirm={deleteConfirm}
+      labelsField={
+        selectedTicket ? (
+          <TicketLabelsField
+            value={selectedTicket.labels}
+            state={ticketLabels}
+            disabled={isBusy}
+          />
+        ) : null
+      }
     />
   )
 }

@@ -4,6 +4,7 @@
  * Jira Clone API
  * OpenAPI spec version: 0.1.0
  */
+import type { Label } from './label';
 import type { TicketStatus } from './ticketStatus';
 
 export interface Ticket {
@@ -17,6 +18,7 @@ export interface Ticket {
      * @pattern ^[0-9a-z]+$
      */
   position: string;
+  labels: Label[];
   createdAt: string;
   updatedAt: string;
 }

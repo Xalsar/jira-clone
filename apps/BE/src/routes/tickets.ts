@@ -1,5 +1,7 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi"
 
+import { SetTicketLabelsSchema } from "../schemas/label.js"
+
 import {
   CreateTicketSchema,
   ErrorResponseSchema,
@@ -13,8 +15,10 @@ import {
   deleteTicket,
   listTickets,
   moveTicket,
+  setTicketLabels,
   updateTicket,
 } from "../services/ticketService.js"
+import { UnknownLabelError } from "../services/errors.js"
 import type { AuthVariables } from "../middleware/requireAuth.js"
 
 export const ticketsRouter = new OpenAPIHono<{ Variables: AuthVariables }>()
@@ -237,4 +241,73 @@ ticketsRouter.openapi(deleteTicketRoute, async (c) => {
   }
 
   return c.body(null, 204)
+})
+
+const setTicketLabelsRoute = createRoute({
+  method: "put",
+  path: "/{id}/labels",
+  operationId: "setTicketLabels",
+  request: {
+    params: TicketIdParamsSchema,
+    body: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: SetTicketLabelsSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: "Ticket with its new labels",
+      content: {
+        "application/json": {
+          schema: TicketSchema,
+        },
+      },
+    },
+    400: {
+      description: "One or more labels do not exist",
+      content: {
+        "application/json": {
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
+    401: {
+      description: "Unauthorized",
+      content: {
+        "application/json": {
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
+    404: {
+      description: "Ticket not found",
+      content: {
+        "application/json": {
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
+  },
+})
+
+ticketsRouter.openapi(setTicketLabelsRoute, async (c) => {
+  const { id } = c.req.valid("param")
+  const { labelIds } = c.req.valid("json")
+
+  try {
+    const ticket = await setTicketLabels(c.get("userId"), id, labelIds)
+    if (!ticket) {
+      return c.json({ error: "Ticket not found" }, 404)
+    }
+    return c.json(ticket, 200)
+  } catch (error) {
+    if (error instanceof UnknownLabelError) {
+      return c.json({ error: error.message }, 400)
+    }
+    throw error
+  }
 })

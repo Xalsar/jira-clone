@@ -20,6 +20,7 @@ const ticket: Ticket = {
   description: "Move across columns",
   status: "TODO",
   position: "i0",
+  labels: [],
   createdAt: "2026-11-29T12:00:00.000Z",
   updatedAt: "2026-11-29T12:00:00.000Z",
 }

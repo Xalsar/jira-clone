@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import type { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { AlertCircle } from "lucide-react"
 
@@ -24,6 +25,7 @@ export interface TicketDetailDialogProps {
   isDeleting: boolean
   deleteError: string | null
   deleteConfirm: TicketDeleteConfirm
+  labelsField?: ReactNode
 }
 
 export function TicketDetailDialog({
@@ -35,6 +37,7 @@ export function TicketDetailDialog({
   isDeleting,
   deleteError,
   deleteConfirm,
+  labelsField,
 }: TicketDetailDialogProps) {
   const isBusy = isSaving || isDeleting
 
@@ -111,6 +114,7 @@ export function TicketDetailDialog({
                   onStartEdit={editSession.startEdit}
                   onChangeStatus={editSession.changeStatus}
                   onRequestDelete={deleteConfirm.requestDelete}
+                  labelsField={labelsField}
                 />
                 {deleteConfirm.isConfirming ? (
                   <DeleteTicketAlert

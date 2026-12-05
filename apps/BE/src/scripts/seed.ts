@@ -1,9 +1,30 @@
 import { generateNKeysBetween } from "fractional-indexing"
 
 import { prisma } from "../lib/prisma.js"
+import type { LabelColor } from "../schemas/label.js"
 import type { TicketStatus } from "../schemas/ticket.js"
 
 const POSITION_DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+const SEED_LABELS: Array<{ name: string; color: LabelColor }> = [
+  { name: "backend", color: "TEAL" },
+  { name: "bug", color: "RED" },
+  { name: "design", color: "PURPLE" },
+  { name: "feature", color: "BLUE" },
+  { name: "frontend", color: "GREEN" },
+  { name: "infra", color: "GRAY" },
+]
+
+// Label names per seed ticket id.
+const SEED_TICKET_LABELS: Record<string, string[]> = {
+  "seed-ticket-1": ["design", "frontend"],
+  "seed-ticket-2": ["feature", "frontend"],
+  "seed-ticket-3": ["feature"],
+  "seed-ticket-4": ["frontend"],
+  "seed-ticket-5": ["backend", "infra"],
+  "seed-ticket-6": ["infra"],
+  "seed-ticket-7": ["backend"],
+}
 
 const SEED_TICKETS: Array<{
   id: string
@@ -95,12 +116,28 @@ async function main() {
     )
   }
 
+  // Labels are matched by (owner, name) so re-running keeps existing ids.
+  const labelIdsByName = new Map<string, string>()
+  for (const label of SEED_LABELS) {
+    const { id } = await prisma.label.upsert({
+      where: { ownerId_name: { ownerId: owner.id, name: label.name } },
+      update: { color: label.color },
+      create: { ...label, ownerId: owner.id },
+      select: { id: true },
+    })
+    labelIdsByName.set(label.name, id)
+  }
+
   const tickets = buildSeedTicketsWithPositions().map((ticket) => ({
     ...ticket,
     ownerId: owner.id,
   }))
 
   for (const ticket of tickets) {
+    const labels = (SEED_TICKET_LABELS[ticket.id] ?? []).map((name) => ({
+      id: labelIdsByName.get(name)!,
+    }))
+
     await prisma.ticket.upsert({
       where: { id: ticket.id },
       update: {
@@ -109,12 +146,15 @@ async function main() {
         status: ticket.status,
         position: ticket.position,
         ownerId: ticket.ownerId,
+        labels: { set: labels },
       },
-      create: ticket,
+      create: { ...ticket, labels: { connect: labels } },
     })
   }
 
-  console.log(`Seeded ${tickets.length} tickets for ${owner.email}.`)
+  console.log(
+    `Seeded ${SEED_LABELS.length} labels and ${tickets.length} tickets for ${owner.email}.`
+  )
 }
 
 try {

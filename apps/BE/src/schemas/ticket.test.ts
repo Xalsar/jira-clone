@@ -155,6 +155,7 @@ describe("TicketSchema", () => {
       description: "Handle expired sessions",
       status: "IN_PROGRESS",
       position: "i0",
+      labels: [{ id: "label-1", name: "bug", color: "RED" }],
       createdAt: "2026-11-29T12:00:00.000Z",
       updatedAt: "2026-11-29T12:00:00.000Z",
     }
@@ -169,6 +170,7 @@ describe("TicketSchema", () => {
       description: null,
       status: "TODO",
       position: "i1",
+      labels: [],
       createdAt: "2026-11-29T12:00:00.000Z",
       updatedAt: "2026-11-29T12:00:00.000Z",
     }
@@ -183,6 +185,7 @@ describe("TicketSchema", () => {
       description: null,
       status: "DONE",
       position: "i0",
+      labels: [],
       createdAt: "not-a-date",
       updatedAt: "2026-11-29T12:00:00.000Z",
     })

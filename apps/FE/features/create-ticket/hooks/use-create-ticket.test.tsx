@@ -31,6 +31,7 @@ const existingTicket: Ticket = {
   description: null,
   status: "IN_PROGRESS",
   position: "i0",
+  labels: [],
   createdAt: "2026-11-29T10:00:00.000Z",
   updatedAt: "2026-11-29T10:00:00.000Z",
 }
@@ -41,6 +42,7 @@ const createdTicket: Ticket = {
   description: "Details",
   status: "IN_PROGRESS",
   position: "hz",
+  labels: [],
   createdAt: "2026-12-01T10:00:00.000Z",
   updatedAt: "2026-12-01T10:00:00.000Z",
 }

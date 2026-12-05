@@ -17,6 +17,7 @@ function makeTicket(overrides: Partial<Ticket> & { id: string }): Ticket {
     description: null,
     status: "TODO",
     position: "i0",
+    labels: [],
     createdAt: "2026-11-29T10:00:00.000Z",
     updatedAt: "2026-11-29T10:00:00.000Z",
     ...overrides,
@@ -33,11 +34,13 @@ describe("ticket-order", () => {
     const earlier = makeTicket({
       id: "b",
       position: "i0",
+      labels: [],
       createdAt: "2026-11-29T09:00:00.000Z",
     })
     const later = makeTicket({
       id: "a",
       position: "i0",
+      labels: [],
       createdAt: "2026-11-29T11:00:00.000Z",
     })
     expect(compareTicketsByPosition(earlier, later)).toBe(-1)

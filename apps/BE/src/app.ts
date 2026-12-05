@@ -3,6 +3,7 @@ import { cors } from "hono/cors"
 
 import { auth } from "./lib/auth.js"
 import { requireAuth } from "./middleware/requireAuth.js"
+import { labelsRouter } from "./routes/labels.js"
 import { ticketsRouter } from "./routes/tickets.js"
 
 const DEFAULT_CORS_ORIGIN = "http://localhost:3000"
@@ -34,3 +35,6 @@ app.all("/api/auth/*", (c) => {
 
 app.use("/tickets/*", requireAuth)
 app.route("/tickets", ticketsRouter)
+
+app.use("/labels/*", requireAuth)
+app.route("/labels", labelsRouter)

@@ -1,5 +1,7 @@
 import { z } from "@hono/zod-openapi"
 
+import { LabelSchema } from "./label.js"
+
 export const TicketStatusSchema = z
   .enum(["TODO", "IN_PROGRESS", "DONE"])
   .openapi("TicketStatus")
@@ -88,6 +90,7 @@ export const TicketSchema = z
       .openapi({ example: "Render Todo, In Progress, and Done columns" }),
     status: TicketStatusSchema,
     position: TicketPositionSchema,
+    labels: z.array(LabelSchema),
     createdAt: z.iso
       .datetime()
       .openapi({ example: "2026-11-29T12:00:00.000Z" }),
