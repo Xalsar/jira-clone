@@ -20,6 +20,7 @@ vi.mock("../lib/prisma.js", () => ({
       findUnique: vi.fn(),
       create: vi.fn(),
       updateManyAndReturn: vi.fn(),
+      deleteMany: vi.fn(),
     },
   },
 }))
@@ -32,6 +33,7 @@ const findFirstMock = vi.mocked(prisma.ticket.findFirst)
 const findUniqueMock = vi.mocked(prisma.ticket.findUnique)
 const createMock = vi.mocked(prisma.ticket.create)
 const updateManyAndReturnMock = vi.mocked(prisma.ticket.updateManyAndReturn)
+const deleteManyMock = vi.mocked(prisma.ticket.deleteMany)
 
 describe("Auth routes (/api/auth/*)", () => {
   beforeEach(() => {
@@ -373,6 +375,42 @@ describe("PATCH /tickets/:id", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: "Updated" }),
     })
+
+    expect(res.status).toBe(404)
+    await expect(res.json()).resolves.toEqual({ error: "Ticket not found" })
+  })
+})
+
+describe("DELETE /tickets/:id", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    authMocks.getSession.mockResolvedValue({ user: { id: "user-1" } })
+  })
+
+  it("returns 401 when unauthenticated", async () => {
+    authMocks.getSession.mockResolvedValue(null)
+
+    const res = await app.request("/tickets/seed-1", { method: "DELETE" })
+
+    expect(res.status).toBe(401)
+    await expect(res.json()).resolves.toEqual({ error: "Unauthorized" })
+    expect(deleteManyMock).not.toHaveBeenCalled()
+  })
+
+  it("returns 204 with an empty body when the ticket is deleted", async () => {
+    deleteManyMock.mockResolvedValue({ count: 1 })
+
+    const res = await app.request("/tickets/seed-1", { method: "DELETE" })
+
+    expect(res.status).toBe(204)
+    await expect(res.text()).resolves.toBe("")
+    expect(deleteManyMock).toHaveBeenCalledWith({ where: { id: "seed-1" } })
+  })
+
+  it("returns 404 when the ticket does not exist", async () => {
+    deleteManyMock.mockResolvedValue({ count: 0 })
+
+    const res = await app.request("/tickets/missing", { method: "DELETE" })
 
     expect(res.status).toBe(404)
     await expect(res.json()).resolves.toEqual({ error: "Ticket not found" })

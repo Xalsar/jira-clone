@@ -10,14 +10,20 @@ vi.mock("./hooks/use-edit-ticket", () => ({
   useEditTicket: vi.fn(),
 }))
 
+vi.mock("./hooks/use-delete-ticket", () => ({
+  useDeleteTicket: vi.fn(),
+}))
+
 import { useGetTickets } from "@/src/lib/api/generated/client"
 
+import { useDeleteTicket } from "./hooks/use-delete-ticket"
 import { useEditTicket } from "./hooks/use-edit-ticket"
 import { useEditTicketStore } from "./store/edit-ticket-store"
 import { TicketDetail } from "./ticket-detail"
 
 const useGetTicketsMock = vi.mocked(useGetTickets)
 const useEditTicketMock = vi.mocked(useEditTicket)
+const useDeleteTicketMock = vi.mocked(useDeleteTicket)
 
 const sampleTickets = [
   {
@@ -34,6 +40,8 @@ const sampleTickets = [
 describe("TicketDetail", () => {
   const editTicketMock = vi.fn()
   const clearSaveErrorMock = vi.fn()
+  const deleteTicketMock = vi.fn()
+  const clearDeleteErrorMock = vi.fn()
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -43,6 +51,12 @@ describe("TicketDetail", () => {
       isSaving: false,
       saveError: null,
       clearSaveError: clearSaveErrorMock,
+    })
+    useDeleteTicketMock.mockReturnValue({
+      deleteTicket: deleteTicketMock,
+      isDeleting: false,
+      deleteError: null,
+      clearDeleteError: clearDeleteErrorMock,
     })
   })
 
@@ -90,5 +104,44 @@ describe("TicketDetail", () => {
     await user.click(screen.getByRole("button", { name: "Close" }))
     expect(useEditTicketStore.getState().selectedTicketId).toBeNull()
     expect(clearSaveErrorMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("deletes the selected ticket after confirmation and clears the selection", async () => {
+    const user = userEvent.setup()
+    deleteTicketMock.mockResolvedValue(true)
+    useGetTicketsMock.mockReturnValue({
+      data: sampleTickets,
+    } as unknown as ReturnType<typeof useGetTickets>)
+    useEditTicketStore.setState({ selectedTicketId: "seed-1" })
+
+    render(<TicketDetail />)
+
+    await user.click(screen.getByRole("button", { name: "Delete ticket" }))
+    await user.click(screen.getByRole("button", { name: "Delete" }))
+
+    await waitFor(() => {
+      expect(useEditTicketStore.getState().selectedTicketId).toBeNull()
+    })
+    expect(deleteTicketMock).toHaveBeenCalledWith("seed-1")
+  })
+
+  it("drops a pending delete confirmation when the dialog closes", async () => {
+    const user = userEvent.setup()
+    useGetTicketsMock.mockReturnValue({
+      data: sampleTickets,
+    } as unknown as ReturnType<typeof useGetTickets>)
+    useEditTicketStore.setState({ selectedTicketId: "seed-1" })
+
+    const { rerender } = render(<TicketDetail />)
+
+    await user.click(screen.getByRole("button", { name: "Delete ticket" }))
+    await user.click(screen.getByRole("button", { name: "Close" }))
+    expect(useEditTicketStore.getState().selectedTicketId).toBeNull()
+    expect(clearDeleteErrorMock).toHaveBeenCalled()
+
+    useEditTicketStore.setState({ selectedTicketId: "seed-1" })
+    rerender(<TicketDetail />)
+    expect(screen.queryByText("Delete this ticket?")).not.toBeInTheDocument()
+    expect(deleteTicketMock).not.toHaveBeenCalled()
   })
 })

@@ -10,6 +10,7 @@ import {
 } from "../schemas/ticket.js"
 import {
   createTicket,
+  deleteTicket,
   listTickets,
   moveTicket,
   updateTicket,
@@ -194,4 +195,45 @@ ticketsRouter.openapi(updateTicketRoute, async (c) => {
   }
 
   return c.json(ticket, 200)
+})
+
+const deleteTicketRoute = createRoute({
+  method: "delete",
+  path: "/{id}",
+  operationId: "deleteTicket",
+  request: {
+    params: TicketIdParamsSchema,
+  },
+  responses: {
+    204: {
+      description: "Ticket deleted",
+    },
+    401: {
+      description: "Unauthorized",
+      content: {
+        "application/json": {
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
+    404: {
+      description: "Ticket not found",
+      content: {
+        "application/json": {
+          schema: ErrorResponseSchema,
+        },
+      },
+    },
+  },
+})
+
+ticketsRouter.openapi(deleteTicketRoute, async (c) => {
+  const { id } = c.req.valid("param")
+
+  const deleted = await deleteTicket(id)
+  if (!deleted) {
+    return c.json({ error: "Ticket not found" }, 404)
+  }
+
+  return c.body(null, 204)
 })

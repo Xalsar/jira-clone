@@ -3,7 +3,9 @@
 import { useGetTickets } from "@/src/lib/api/generated/client"
 
 import { TicketDetailDialog } from "./components/ticket-detail-dialog"
+import { useDeleteTicket } from "./hooks/use-delete-ticket"
 import { useEditTicket } from "./hooks/use-edit-ticket"
+import { useTicketDeleteConfirm } from "./hooks/use-ticket-delete-confirm"
 import { useTicketEditForm } from "./hooks/use-ticket-edit-form"
 import { useEditTicketStore } from "./store/edit-ticket-store"
 
@@ -12,6 +14,9 @@ export function TicketDetail() {
   const selectedTicketId = useEditTicketStore((state) => state.selectedTicketId)
   const closeDialog = useEditTicketStore((state) => state.close)
   const { editTicket, isSaving, saveError, clearSaveError } = useEditTicket()
+  const { deleteTicket, isDeleting, deleteError, clearDeleteError } =
+    useDeleteTicket()
+  const isBusy = isSaving || isDeleting
 
   const selectedTicket =
     selectedTicketId !== null
@@ -19,12 +24,23 @@ export function TicketDetail() {
         null)
       : null
 
+  const deleteConfirm = useTicketDeleteConfirm({
+    ticket: selectedTicket,
+    isBusy,
+    deleteTicket,
+    clearDeleteError,
+    onDeleted: closeDialog,
+  })
+
   const editSession = useTicketEditForm({
     ticket: selectedTicket,
-    isSaving,
+    isSaving: isBusy,
     editTicket,
     clearSaveError,
-    onClose: closeDialog,
+    onClose: () => {
+      deleteConfirm.reset()
+      closeDialog()
+    },
   })
 
   return (
@@ -34,6 +50,9 @@ export function TicketDetail() {
       saveError={saveError}
       editSession={editSession}
       onClearSaveError={clearSaveError}
+      isDeleting={isDeleting}
+      deleteError={deleteError}
+      deleteConfirm={deleteConfirm}
     />
   )
 }

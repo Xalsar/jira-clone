@@ -6,6 +6,7 @@
  */
 import useSwr from 'swr';
 import type {
+  Arguments,
   Key,
   SWRConfiguration
 } from 'swr';
@@ -228,6 +229,54 @@ export const useUpdateTicket = <TError = ErrorResponse>(
 
   const swrKey = swrOptions?.swrKey ?? getUpdateTicketMutationKey(id);
   const swrFn = getUpdateTicketMutationFetcher(id, requestOptions);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+
+export const getDeleteTicketUrl = (id: string,) => {
+
+
+
+
+  return `/tickets/${id}`
+}
+
+export const deleteTicket = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDeleteTicketUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteTicketMutationFetcher = (id: string, options?: SecondParameter<typeof apiFetch>) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return deleteTicket(id, options);
+  }
+}
+export const getDeleteTicketMutationKey = (id: string,) => [`/tickets/${id}`] as const;
+
+export type DeleteTicketMutationResult = NonNullable<Awaited<ReturnType<typeof deleteTicket>>>
+
+export const useDeleteTicket = <TError = ErrorResponse>(
+  id: string, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof deleteTicket>>, TError, Key, Arguments, Awaited<ReturnType<typeof deleteTicket>>> & { swrKey?: string }, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+  const {swr: swrOptions, request: requestOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getDeleteTicketMutationKey(id);
+  const swrFn = getDeleteTicketMutationFetcher(id, requestOptions);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions)
 

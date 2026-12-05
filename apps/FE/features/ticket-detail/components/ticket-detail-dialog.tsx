@@ -7,7 +7,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import type { Ticket } from "@/src/lib/api/generated/model"
 
+import type { TicketDeleteConfirm } from "../hooks/use-ticket-delete-confirm"
 import type { TicketEditSession } from "../hooks/use-ticket-edit-form"
+import { DeleteTicketAlert } from "./delete-ticket-alert"
 import { TicketDetailView } from "./ticket-detail-view"
 import { TicketEditForm } from "./ticket-edit-form"
 import { TicketTimestamps } from "./ticket-timestamps"
@@ -19,6 +21,9 @@ export interface TicketDetailDialogProps {
   saveError: string | null
   editSession: TicketEditSession
   onClearSaveError: () => void
+  isDeleting: boolean
+  deleteError: string | null
+  deleteConfirm: TicketDeleteConfirm
 }
 
 export function TicketDetailDialog({
@@ -27,12 +32,23 @@ export function TicketDetailDialog({
   saveError,
   editSession,
   onClearSaveError,
+  isDeleting,
+  deleteError,
+  deleteConfirm,
 }: TicketDetailDialogProps) {
+  const isBusy = isSaving || isDeleting
+
   function handleOpenChange(
     nextOpen: boolean,
     eventDetails: DialogPrimitive.Root.ChangeEventDetails
   ) {
     if (nextOpen) {
+      return
+    }
+    // Escape backs out of a pending delete before it closes the dialog.
+    if (deleteConfirm.isConfirming && eventDetails.reason === "escape-key") {
+      deleteConfirm.cancelDelete()
+      eventDetails.cancel()
       return
     }
     const mayClose = editSession.requestClose(
@@ -51,9 +67,17 @@ export function TicketDetailDialog({
     </Alert>
   ) : null
 
+  const deleteErrorAlert = deleteError ? (
+    <Alert variant="destructive">
+      <AlertCircle aria-hidden="true" />
+      <AlertTitle>Could not delete ticket</AlertTitle>
+      <AlertDescription>{deleteError}</AlertDescription>
+    </Alert>
+  ) : null
+
   return (
     <Dialog open={Boolean(ticket)} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg" showCloseButton={!isSaving}>
+      <DialogContent className="sm:max-w-lg" showCloseButton={!isBusy}>
         {ticket ? (
           <div className="flex flex-col gap-5">
             {editSession.isEditing ? (
@@ -82,10 +106,21 @@ export function TicketDetailDialog({
               <>
                 <TicketDetailView
                   ticket={ticket}
-                  isSaving={isSaving}
+                  isSaving={isBusy}
+                  isConfirmingDelete={deleteConfirm.isConfirming}
                   onStartEdit={editSession.startEdit}
                   onChangeStatus={editSession.changeStatus}
+                  onRequestDelete={deleteConfirm.requestDelete}
                 />
+                {deleteConfirm.isConfirming ? (
+                  <DeleteTicketAlert
+                    isDeleting={isDeleting}
+                    disabled={isBusy}
+                    onCancel={deleteConfirm.cancelDelete}
+                    onConfirm={() => void deleteConfirm.confirmDelete()}
+                  />
+                ) : null}
+                {deleteErrorAlert}
                 {saveErrorAlert}
                 {/* Edit mode ends in a full-bleed footer, so timestamps are view-only. */}
                 <TicketTimestamps

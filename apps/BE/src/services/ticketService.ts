@@ -100,3 +100,8 @@ export async function updateTicket(
 
   return row ? toTicketDto(row) : null
 }
+
+export async function deleteTicket(id: string): Promise<boolean> {
+  const { count } = await prisma.ticket.deleteMany({ where: { id } })
+  return count > 0
+}

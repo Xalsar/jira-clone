@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import type { Ticket, UpdateTicket } from "@/src/lib/api/generated/model"
 
+import { useTicketDeleteConfirm } from "../hooks/use-ticket-delete-confirm"
 import { useTicketEditForm } from "../hooks/use-ticket-edit-form"
 import { TicketDetailDialog } from "./ticket-detail-dialog"
 
@@ -17,6 +18,10 @@ interface DialogWithSessionProps {
     input: UpdateTicket
   ) => Promise<Ticket | null>
   onClearSaveError?: () => void
+  isDeleting?: boolean
+  deleteError?: string | null
+  onDeleteTicket?: (ticketId: string) => Promise<boolean>
+  onClearDeleteError?: () => void
 }
 
 // The dialog is presentational; pair it with the real edit-form hook so these
@@ -28,10 +33,21 @@ function DialogWithSession({
   onClose = vi.fn(),
   onUpdateTicket = vi.fn(),
   onClearSaveError = vi.fn(),
+  isDeleting = false,
+  deleteError = null,
+  onDeleteTicket = vi.fn(),
+  onClearDeleteError = vi.fn(),
 }: DialogWithSessionProps) {
+  const deleteConfirm = useTicketDeleteConfirm({
+    ticket,
+    isBusy: isSaving || isDeleting,
+    deleteTicket: onDeleteTicket,
+    clearDeleteError: onClearDeleteError,
+    onDeleted: onClose,
+  })
   const editSession = useTicketEditForm({
     ticket,
-    isSaving,
+    isSaving: isSaving || isDeleting,
     editTicket: onUpdateTicket,
     clearSaveError: onClearSaveError,
     onClose,
@@ -43,6 +59,9 @@ function DialogWithSession({
       saveError={saveError}
       editSession={editSession}
       onClearSaveError={onClearSaveError}
+      isDeleting={isDeleting}
+      deleteError={deleteError}
+      deleteConfirm={deleteConfirm}
     />
   )
 }
@@ -420,5 +439,89 @@ describe("TicketDetailDialog", () => {
     expect(screen.getByRole("button", { name: "Done" })).toBeDisabled()
     await user.keyboard("{Escape}")
     expect(screen.getByRole("dialog")).toBeVisible()
+  })
+
+  it("deletes the ticket after confirmation and closes", async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    const onDeleteTicket = vi.fn().mockResolvedValue(true)
+
+    render(
+      <DialogWithSession
+        ticket={baseTicket}
+        onClose={onClose}
+        onDeleteTicket={onDeleteTicket}
+      />
+    )
+
+    await user.click(screen.getByRole("button", { name: "Delete ticket" }))
+    expect(onDeleteTicket).not.toHaveBeenCalled()
+    expect(screen.getByText("Delete this ticket?")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Delete ticket" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Edit" })).toBeDisabled()
+
+    await user.click(screen.getByRole("button", { name: "Delete" }))
+
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+    expect(onDeleteTicket).toHaveBeenCalledWith("t-1")
+  })
+
+  it("backs out of a pending delete with Cancel or Escape without closing", async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    const onDeleteTicket = vi.fn()
+
+    render(
+      <DialogWithSession
+        ticket={baseTicket}
+        onClose={onClose}
+        onDeleteTicket={onDeleteTicket}
+      />
+    )
+
+    await user.click(screen.getByRole("button", { name: "Delete ticket" }))
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(screen.queryByText("Delete this ticket?")).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Delete ticket" }))
+    await user.keyboard("{Escape}")
+    expect(screen.queryByText("Delete this ticket?")).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(onDeleteTicket).not.toHaveBeenCalled()
+  })
+
+  it("locks the dialog while deleting and shows a delete error", async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+
+    const { rerender } = render(
+      <DialogWithSession ticket={baseTicket} onClose={onClose} />
+    )
+    await user.click(screen.getByRole("button", { name: "Delete ticket" }))
+
+    rerender(
+      <DialogWithSession ticket={baseTicket} onClose={onClose} isDeleting />
+    )
+    expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
+    expect(
+      screen.queryByRole("button", { name: "Close" })
+    ).not.toBeInTheDocument()
+    await user.keyboard("{Escape}")
+    expect(screen.getByText("Delete this ticket?")).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+
+    rerender(
+      <DialogWithSession
+        ticket={baseTicket}
+        onClose={onClose}
+        deleteError="Check your connection and try again."
+      />
+    )
+    expect(screen.getByText("Could not delete ticket")).toBeInTheDocument()
+    // The confirmation stays open so the delete can be retried.
+    expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled()
   })
 })

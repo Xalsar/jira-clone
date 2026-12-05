@@ -8,6 +8,7 @@ vi.mock("../lib/prisma.js", () => ({
       findUnique: vi.fn(),
       create: vi.fn(),
       updateManyAndReturn: vi.fn(),
+      deleteMany: vi.fn(),
     },
   },
 }))
@@ -15,6 +16,7 @@ vi.mock("../lib/prisma.js", () => ({
 import { prisma } from "../lib/prisma.js"
 import {
   createTicket,
+  deleteTicket,
   listTickets,
   moveTicket,
   updateTicket,
@@ -25,6 +27,7 @@ const findFirstMock = vi.mocked(prisma.ticket.findFirst)
 const findUniqueMock = vi.mocked(prisma.ticket.findUnique)
 const createMock = vi.mocked(prisma.ticket.create)
 const updateManyAndReturnMock = vi.mocked(prisma.ticket.updateManyAndReturn)
+const deleteManyMock = vi.mocked(prisma.ticket.deleteMany)
 
 describe("ticketService.listTickets", () => {
   beforeEach(() => {
@@ -364,5 +367,20 @@ describe("ticketService.updateTicket", () => {
     })
     updateManyAndReturnMock.mockResolvedValue([])
     expect(await updateTicket("t-gone", { title: "Updated" })).toBeNull()
+  })
+})
+
+describe("ticketService.deleteTicket", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("deletes the ticket by id and reports whether it existed", async () => {
+    deleteManyMock.mockResolvedValue({ count: 1 })
+    expect(await deleteTicket("t-1")).toBe(true)
+    expect(deleteManyMock).toHaveBeenCalledWith({ where: { id: "t-1" } })
+
+    deleteManyMock.mockResolvedValue({ count: 0 })
+    expect(await deleteTicket("missing-id")).toBe(false)
   })
 })
