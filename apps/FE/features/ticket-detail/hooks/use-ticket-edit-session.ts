@@ -118,16 +118,20 @@ export function editSessionReducer(
         : stopEditing(state, "description")
 
     case "REQUEST_CLOSE": {
-      const outcome = getCloseOutcome(state, action.viaEscape)
-      if (outcome !== "prompt-discard") {
+      // Nothing unsaved: leaving edit mode and closing both reset everything.
+      if (!hasUnsavedDescription(state)) {
         return initialEditSessionState
       }
-      // Escape keeps an existing prompt as is; a real close attempt
-      // upgrades it to "Discard & close".
-      const pendingDiscard = action.viaEscape
-        ? (state.pendingDiscard ?? "cancel-description")
-        : "close"
-      return { ...state, pendingDiscard }
+      // X button or outside click: discarding should also close the dialog.
+      if (!action.viaEscape) {
+        return { ...state, pendingDiscard: "close" }
+      }
+      // Escape with a warning already showing: keep it as is.
+      if (state.pendingDiscard) {
+        return state
+      }
+      // Escape without a warning: offer to drop just the draft.
+      return { ...state, pendingDiscard: "cancel-description" }
     }
   }
 }
