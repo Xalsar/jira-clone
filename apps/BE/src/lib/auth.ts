@@ -25,6 +25,9 @@ export const auth = betterAuth({
     provider: "postgresql",
   }),
   advanced: {
+    // Other apps on the same parent domain may also use Better Auth; a unique
+    // prefix keeps their session cookies from colliding with ours.
+    cookiePrefix: "jira-clone",
     database: {
       joins: true,
     },
