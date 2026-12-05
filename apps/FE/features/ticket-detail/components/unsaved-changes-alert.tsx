@@ -3,7 +3,7 @@ import { AlertCircle } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
-import type { DiscardIntent } from "../hooks/use-ticket-edit-session"
+import type { DiscardIntent } from "../hooks/use-ticket-edit-form"
 
 export interface UnsavedChangesAlertProps {
   intent: DiscardIntent
@@ -21,9 +21,9 @@ export function UnsavedChangesAlert({
   return (
     <Alert>
       <AlertCircle aria-hidden="true" />
-      <AlertTitle>Unsaved description changes</AlertTitle>
+      <AlertTitle>Unsaved changes</AlertTitle>
       <AlertDescription className="flex flex-col gap-2.5">
-        <span>Your edits to the description haven&apos;t been saved yet.</span>
+        <span>Your edits haven&apos;t been saved yet.</span>
         <div className="flex items-center justify-end gap-2">
           <Button
             type="button"

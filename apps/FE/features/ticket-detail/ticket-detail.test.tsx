@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -74,14 +74,18 @@ describe("TicketDetail", () => {
 
     expect(screen.getByRole("dialog", { name: "Seeded ticket" })).toBeVisible()
 
-    await user.click(screen.getByRole("button", { name: "Seeded ticket" }))
-    const input = screen.getByLabelText("Ticket title")
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    const input = screen.getByLabelText("Title")
     await user.clear(input)
-    await user.type(input, "Edited title{Enter}")
+    await user.type(input, "Edited title")
+    await user.click(screen.getByRole("button", { name: "Save" }))
 
-    expect(editTicketMock).toHaveBeenCalledWith("seed-1", {
-      title: "Edited title",
+    await waitFor(() => {
+      expect(editTicketMock).toHaveBeenCalledWith("seed-1", {
+        title: "Edited title",
+      })
     })
+    clearSaveErrorMock.mockClear()
 
     await user.click(screen.getByRole("button", { name: "Close" }))
     expect(useEditTicketStore.getState().selectedTicketId).toBeNull()

@@ -1,38 +1,37 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import type { Ticket, UpdateTicket } from "@/src/lib/api/generated/model"
 
-import { useTicketEditSession } from "../hooks/use-ticket-edit-session"
+import { useTicketEditForm } from "../hooks/use-ticket-edit-form"
 import { TicketDetailDialog } from "./ticket-detail-dialog"
 
 interface DialogWithSessionProps {
   ticket: Ticket | null
-  isSaving: boolean
-  saveError: string | null
-  onClose: () => void
-  onUpdateTicket: (
+  isSaving?: boolean
+  saveError?: string | null
+  onClose?: () => void
+  onUpdateTicket?: (
     ticketId: string,
     input: UpdateTicket
   ) => Promise<Ticket | null>
-  onClearSaveError: () => void
+  onClearSaveError?: () => void
 }
 
-// The dialog is presentational; pair it with the real edit-session hook so
-// these tests exercise the full editing behaviour the way TicketDetail does.
+// The dialog is presentational; pair it with the real edit-form hook so these
+// tests exercise the full editing behaviour the way TicketDetail does.
 function DialogWithSession({
   ticket,
-  isSaving,
-  saveError,
-  onClose,
-  onUpdateTicket,
-  onClearSaveError,
+  isSaving = false,
+  saveError = null,
+  onClose = vi.fn(),
+  onUpdateTicket = vi.fn(),
+  onClearSaveError = vi.fn(),
 }: DialogWithSessionProps) {
-  const editSession = useTicketEditSession({
+  const editSession = useTicketEditForm({
     ticket,
     isSaving,
-    saveError,
     editTicket: onUpdateTicket,
     clearSaveError: onClearSaveError,
     onClose,
@@ -43,6 +42,7 @@ function DialogWithSession({
       isSaving={isSaving}
       saveError={saveError}
       editSession={editSession}
+      onClearSaveError={onClearSaveError}
     />
   )
 }
@@ -59,31 +59,13 @@ const baseTicket: Ticket = {
 
 describe("TicketDetailDialog", () => {
   it("renders nothing when ticket is null", () => {
-    render(
-      <DialogWithSession
-        ticket={null}
-        isSaving={false}
-        saveError={null}
-        onClose={vi.fn()}
-        onUpdateTicket={vi.fn()}
-        onClearSaveError={vi.fn()}
-      />
-    )
+    render(<DialogWithSession ticket={null} />)
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 
-  it("displays title, description, column, and timestamps in read mode", () => {
-    render(
-      <DialogWithSession
-        ticket={baseTicket}
-        isSaving={false}
-        saveError={null}
-        onClose={vi.fn()}
-        onUpdateTicket={vi.fn()}
-        onClearSaveError={vi.fn()}
-      />
-    )
+  it("shows the ticket read-only with an Edit button", () => {
+    render(<DialogWithSession ticket={baseTicket} />)
 
     expect(
       screen.getByRole("dialog", { name: "Fix login redirect" })
@@ -96,502 +78,347 @@ describe("TicketDetailDialog", () => {
       "true"
     )
     expect(screen.getByText(/^Created /)).toBeInTheDocument()
-    expect(screen.getByText(/^Updated /)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Edit" })).toBeEnabled()
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
   })
 
-  it("shows empty description placeholder and supports unparseable timestamps gracefully", () => {
+  it("shows a placeholder for an empty description and raw unparseable timestamps", () => {
     render(
       <DialogWithSession
-        ticket={{
-          ...baseTicket,
-          description: null,
-          createdAt: "invalid-date",
-        }}
-        isSaving={false}
-        saveError={null}
-        onClose={vi.fn()}
-        onUpdateTicket={vi.fn()}
-        onClearSaveError={vi.fn()}
+        ticket={{ ...baseTicket, description: null, createdAt: "invalid-date" }}
       />
     )
 
-    expect(screen.getByText("Add a description…")).toBeInTheDocument()
+    expect(screen.getByText("No description.")).toBeInTheDocument()
     expect(screen.getByText("Created invalid-date")).toBeInTheDocument()
   })
 
-  it("edits title inline on click and saves on Enter, validates empty input, and reverts on Escape without closing dialog", async () => {
+  it("edits title and description together and saves only the changed fields", async () => {
     const user = userEvent.setup()
-    const onClose = vi.fn()
-    const onUpdateTicket = vi.fn().mockResolvedValue({
-      ...baseTicket,
-      title: "Updated login redirect",
-    })
-    const onClearSaveError = vi.fn()
+    const onUpdateTicket = vi.fn().mockResolvedValue(baseTicket)
 
     render(
-      <DialogWithSession
-        ticket={baseTicket}
-        isSaving={false}
-        saveError="Previous error"
-        onClose={onClose}
-        onUpdateTicket={onUpdateTicket}
-        onClearSaveError={onClearSaveError}
-      />
+      <DialogWithSession ticket={baseTicket} onUpdateTicket={onUpdateTicket} />
     )
 
-    await user.click(screen.getByRole("button", { name: "Fix login redirect" }))
-    expect(onClearSaveError).toHaveBeenCalled()
+    await user.click(screen.getByRole("button", { name: "Edit" }))
 
-    const input = screen.getByLabelText("Ticket title")
-    expect(input).toHaveValue("Fix login redirect")
+    const title = screen.getByLabelText("Title")
+    const description = screen.getByLabelText("Description")
+    expect(title).toHaveFocus()
+    expect(title).toHaveValue("Fix login redirect")
+    expect(description).toHaveValue("Preserve original URL after sign-in")
+    // The footer ends the dialog in edit mode; timestamps are view-only.
+    expect(screen.queryByText(/^Created /)).not.toBeInTheDocument()
 
-    // Escape cancels inline edit without closing dialog
-    await user.clear(input)
-    await user.type(input, "Temporary title{Escape}")
-    expect(screen.queryByLabelText("Ticket title")).not.toBeInTheDocument()
-    expect(onClose).not.toHaveBeenCalled()
-    expect(onUpdateTicket).not.toHaveBeenCalled()
+    await user.clear(title)
+    await user.type(title, "  New title  ")
+    await user.clear(description)
+    await user.click(screen.getByRole("button", { name: "Save" }))
 
-    // Empty title shows validation error
-    await user.click(screen.getByRole("button", { name: "Fix login redirect" }))
-    const retryInput = screen.getByLabelText("Ticket title")
-    await user.clear(retryInput)
-    await user.type(retryInput, "   {Enter}")
-    expect(screen.getByText("Title cannot be empty.")).toBeInTheDocument()
-    expect(onUpdateTicket).not.toHaveBeenCalled()
-
-    // Typing clears validation error and Enter submits
-    await user.clear(retryInput)
-    await user.type(retryInput, "  Updated login redirect  {Enter}")
-    expect(onUpdateTicket).toHaveBeenCalledWith("t-1", {
-      title: "Updated login redirect",
-    })
-    expect(screen.queryByLabelText("Ticket title")).not.toBeInTheDocument()
-  })
-
-  it("saves title on blur and skips API call when title is unchanged", async () => {
-    const user = userEvent.setup()
-    const onUpdateTicket = vi.fn().mockResolvedValue({
-      ...baseTicket,
-      title: "Saved on blur",
-    })
-
-    render(
-      <DialogWithSession
-        ticket={baseTicket}
-        isSaving={false}
-        saveError={null}
-        onClose={vi.fn()}
-        onUpdateTicket={onUpdateTicket}
-        onClearSaveError={vi.fn()}
-      />
-    )
-
-    // Unchanged title exits cleanly on blur
-    await user.click(screen.getByRole("button", { name: "Fix login redirect" }))
-    expect(screen.getByLabelText("Ticket title")).toHaveFocus()
-    await user.tab()
-    expect(onUpdateTicket).not.toHaveBeenCalled()
-    expect(screen.queryByLabelText("Ticket title")).not.toBeInTheDocument()
-
-    // Changed title saves on blur
-    await user.click(screen.getByRole("button", { name: "Fix login redirect" }))
-    const input = screen.getByLabelText("Ticket title")
-    await user.clear(input)
-    await user.type(input, "Saved on blur")
-    await user.tab()
-
-    expect(onUpdateTicket).toHaveBeenCalledWith("t-1", {
-      title: "Saved on blur",
-    })
-  })
-
-  it("edits description inline with Save, Cancel, Escape, Ctrl+Enter, and clears blank description to null", async () => {
-    const user = userEvent.setup()
-    const onClose = vi.fn()
-    const onUpdateTicket = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ...baseTicket,
-        description: "New details",
-      })
-      .mockResolvedValueOnce({
-        ...baseTicket,
+    await waitFor(() => {
+      expect(onUpdateTicket).toHaveBeenCalledWith("t-1", {
+        title: "New title",
         description: null,
       })
-    const onClearSaveError = vi.fn()
-
-    const { rerender } = render(
-      <DialogWithSession
-        ticket={baseTicket}
-        isSaving={false}
-        saveError="Failed earlier"
-        onClose={onClose}
-        onUpdateTicket={onUpdateTicket}
-        onClearSaveError={onClearSaveError}
-      />
-    )
-
-    // Click to open description editor, then Cancel
-    await user.click(screen.getByRole("button", { name: "Edit description" }))
-    expect(onClearSaveError).toHaveBeenCalled()
-    const textarea = screen.getByLabelText("Ticket description")
-    expect(textarea).toHaveValue("Preserve original URL after sign-in")
-
-    await user.click(screen.getByRole("button", { name: "Cancel" }))
-    expect(
-      screen.queryByLabelText("Ticket description")
-    ).not.toBeInTheDocument()
-
-    // Escape cancels immediately when description is unchanged
-    await user.click(screen.getByRole("button", { name: "Edit description" }))
-    await user.keyboard("{Escape}")
-    expect(
-      screen.queryByLabelText("Ticket description")
-    ).not.toBeInTheDocument()
-    expect(onClose).not.toHaveBeenCalled()
-
-    // Explicit Cancel button discards dirty edits without prompting
-    await user.click(screen.getByRole("button", { name: "Edit description" }))
-    await user.type(screen.getByLabelText("Ticket description"), " extra")
-    await user.click(screen.getByRole("button", { name: "Cancel" }))
-    expect(
-      screen.queryByLabelText("Ticket description")
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByText("Unsaved description changes")
-    ).not.toBeInTheDocument()
-    expect(onClose).not.toHaveBeenCalled()
-
-    // Unchanged description skips API call on Save
-    await user.click(screen.getByRole("button", { name: "Edit description" }))
-    await user.click(screen.getByRole("button", { name: "Save" }))
-    expect(onUpdateTicket).not.toHaveBeenCalled()
-
-    // Save via button
-    await user.click(screen.getByRole("button", { name: "Edit description" }))
-    const editArea = screen.getByLabelText("Ticket description")
-    await user.clear(editArea)
-    await user.type(editArea, "  New details  ")
-    await user.click(screen.getByRole("button", { name: "Save" }))
-    expect(onUpdateTicket).toHaveBeenCalledWith("t-1", {
-      description: "New details",
     })
+    expect(await screen.findByRole("button", { name: "Edit" })).toBeVisible()
+  })
 
-    // Rerender with updated ticket and clear description via Ctrl+Enter
-    rerender(
-      <DialogWithSession
-        ticket={{ ...baseTicket, description: "New details" }}
-        isSaving={false}
-        saveError={null}
-        onClose={onClose}
-        onUpdateTicket={onUpdateTicket}
-        onClearSaveError={onClearSaveError}
-      />
+  it("treats the column as part of the draft while editing", async () => {
+    const user = userEvent.setup()
+    const onUpdateTicket = vi.fn().mockResolvedValue(baseTicket)
+
+    render(
+      <DialogWithSession ticket={baseTicket} onUpdateTicket={onUpdateTicket} />
     )
 
-    await user.click(screen.getByRole("button", { name: "Edit description" }))
-    const clearArea = screen.getByLabelText("Ticket description")
-    await user.clear(clearArea)
-    fireEvent.keyDown(clearArea, { key: "Enter", ctrlKey: true })
-    expect(onUpdateTicket).toHaveBeenCalledWith("t-1", {
-      description: null,
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    await user.click(screen.getByRole("button", { name: "Done" }))
+
+    // Not saved yet: the column change is only in the draft.
+    expect(onUpdateTicket).not.toHaveBeenCalled()
+    expect(screen.getByRole("button", { name: "Done" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+
+    // A column-only change still counts as unsaved; discarding reverts it.
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+    await user.click(screen.getByRole("button", { name: "Discard changes" }))
+    expect(onUpdateTicket).not.toHaveBeenCalled()
+    expect(screen.getByRole("button", { name: "Todo" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+
+    // Save sends the column with the other changes in one request.
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    await user.click(screen.getByRole("button", { name: "In progress" }))
+    await user.type(screen.getByLabelText("Title"), "!")
+    await user.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(() => {
+      expect(onUpdateTicket).toHaveBeenCalledWith("t-1", {
+        title: "Fix login redirect!",
+        status: "IN_PROGRESS",
+      })
+    })
+    expect(onUpdateTicket).toHaveBeenCalledTimes(1)
+  })
+
+  it("saves with Cmd+Enter and sends only the description when the title is unchanged", async () => {
+    const user = userEvent.setup()
+    const onUpdateTicket = vi.fn().mockResolvedValue(baseTicket)
+
+    render(
+      <DialogWithSession ticket={baseTicket} onUpdateTicket={onUpdateTicket} />
+    )
+
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    const description = screen.getByLabelText("Description")
+    await user.type(description, " please")
+    fireEvent.keyDown(description, { key: "Enter", metaKey: true })
+
+    await waitFor(() => {
+      expect(onUpdateTicket).toHaveBeenCalledWith("t-1", {
+        description: "Preserve original URL after sign-in please",
+      })
     })
   })
 
-  it("changes status via column toggle and updates ticket immediately", async () => {
+  it("leaves edit mode without a request when nothing changed", async () => {
     const user = userEvent.setup()
-    const onUpdateTicket = vi.fn().mockResolvedValue({
-      ...baseTicket,
-      status: "IN_PROGRESS",
-    })
+    const onUpdateTicket = vi.fn()
+
+    render(
+      <DialogWithSession ticket={baseTicket} onUpdateTicket={onUpdateTicket} />
+    )
+
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    await user.click(screen.getByRole("button", { name: "Save" }))
+
+    expect(await screen.findByRole("button", { name: "Edit" })).toBeVisible()
+    expect(onUpdateTicket).not.toHaveBeenCalled()
+  })
+
+  it("rejects an empty title", async () => {
+    const user = userEvent.setup()
+    const onUpdateTicket = vi.fn()
+
+    render(
+      <DialogWithSession ticket={baseTicket} onUpdateTicket={onUpdateTicket} />
+    )
+
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    await user.clear(screen.getByLabelText("Title"))
+    await user.click(screen.getByRole("button", { name: "Save" }))
+
+    expect(
+      await screen.findByText("Title cannot be empty.")
+    ).toBeInTheDocument()
+    expect(onUpdateTicket).not.toHaveBeenCalled()
+  })
+
+  it("cancels an unchanged edit straight away, via the button or Escape, without closing", async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+
+    render(<DialogWithSession ticket={baseTicket} onClose={onClose} />)
+
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(screen.getByRole("button", { name: "Edit" })).toBeVisible()
+
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    await user.keyboard("{Escape}")
+    expect(screen.getByRole("button", { name: "Edit" })).toBeVisible()
+    expect(onClose).not.toHaveBeenCalled()
+
+    // Not editing: Escape closes the dialog.
+    await user.keyboard("{Escape}")
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it("asks before discarding unsaved changes on Cancel or Escape", async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+
+    render(<DialogWithSession ticket={baseTicket} onClose={onClose} />)
+
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    await user.type(screen.getByLabelText("Title"), " now")
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Keep editing" }))
+    expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument()
+    expect(screen.getByLabelText("Title")).toHaveFocus()
+    expect(screen.getByLabelText("Title")).toHaveValue("Fix login redirect now")
+
+    await user.keyboard("{Escape}")
+    await user.click(screen.getByRole("button", { name: "Discard changes" }))
+
+    expect(screen.getByRole("button", { name: "Edit" })).toBeVisible()
+    expect(
+      screen.getByRole("dialog", { name: "Fix login redirect" })
+    ).toBeVisible()
+    expect(onClose).not.toHaveBeenCalled()
+
+    // Editing again starts from the saved ticket, not the discarded draft.
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    expect(screen.getByLabelText("Title")).toHaveValue("Fix login redirect")
+  })
+
+  it("asks before closing with unsaved changes and closes on Discard & close", async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+
+    render(<DialogWithSession ticket={baseTicket} onClose={onClose} />)
+
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    await user.type(screen.getByLabelText("Description"), "!")
+    await user.click(screen.getByRole("button", { name: "Close" }))
+    expect(onClose).not.toHaveBeenCalled()
+
+    // Escape keeps the existing close prompt instead of downgrading it.
+    await user.keyboard("{Escape}")
+    await user.click(screen.getByRole("button", { name: "Discard & close" }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it("closes straight away while editing without changes", async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+
+    render(<DialogWithSession ticket={baseTicket} onClose={onClose} />)
+
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    await user.click(screen.getByRole("button", { name: "Close" }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it("changes status instantly in view mode and ignores the current status", async () => {
+    const user = userEvent.setup()
+    const onUpdateTicket = vi.fn().mockResolvedValue(baseTicket)
     const onClearSaveError = vi.fn()
 
     render(
       <DialogWithSession
         ticket={baseTicket}
-        isSaving={false}
-        saveError="Old error"
-        onClose={vi.fn()}
         onUpdateTicket={onUpdateTicket}
         onClearSaveError={onClearSaveError}
       />
     )
 
     await user.click(screen.getByRole("button", { name: "In progress" }))
-    expect(onClearSaveError).toHaveBeenCalled()
     expect(onUpdateTicket).toHaveBeenCalledWith("t-1", {
       status: "IN_PROGRESS",
     })
+    expect(onClearSaveError).toHaveBeenCalled()
+
+    // Clicking the active item would deselect it; the status is kept.
+    await user.click(screen.getByRole("button", { name: "Todo" }))
+    expect(onUpdateTicket).toHaveBeenCalledTimes(1)
   })
 
-  it("preserves draft and renders error alert when save fails, and locks dialog dismissal while saving", async () => {
+  it("keeps the draft and shows the error when a save fails", async () => {
     const user = userEvent.setup()
-    const onClose = vi.fn()
     const onUpdateTicket = vi.fn().mockResolvedValue(null)
+    const onClearSaveError = vi.fn()
 
     const { rerender } = render(
       <DialogWithSession
         ticket={baseTicket}
-        isSaving={false}
-        saveError="Check your connection and try again."
-        onClose={onClose}
         onUpdateTicket={onUpdateTicket}
-        onClearSaveError={vi.fn()}
+        onClearSaveError={onClearSaveError}
+      />
+    )
+
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    await user.type(screen.getByLabelText("Title"), "!")
+    await user.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() => {
+      expect(onUpdateTicket).toHaveBeenCalledTimes(1)
+    })
+
+    rerender(
+      <DialogWithSession
+        ticket={baseTicket}
+        saveError="Check your connection and try again."
+        onUpdateTicket={onUpdateTicket}
+        onClearSaveError={onClearSaveError}
       />
     )
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Could not update ticket"
     )
+    expect(screen.getByLabelText("Title")).toHaveValue("Fix login redirect!")
 
-    await user.click(screen.getByRole("button", { name: "Edit description" }))
-    await user.type(screen.getByLabelText("Ticket description"), " updated")
-    await user.click(screen.getByRole("button", { name: "Save" }))
-    // Stays in edit mode when onUpdateTicket resolves to null
-    expect(screen.getByLabelText("Ticket description")).toBeInTheDocument()
+    onClearSaveError.mockClear()
+    await user.type(screen.getByLabelText("Title"), "?")
+    expect(onClearSaveError).toHaveBeenCalled()
+  })
 
-    // While saving, Save button shows Saving… and Escape does not close dialog
+  it("shows a save error in view mode too", () => {
+    render(<DialogWithSession ticket={baseTicket} saveError="Status failed." />)
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Status failed.")
+  })
+
+  it("locks the form and dismissal while saving", async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    const onUpdateTicket = vi.fn()
+
+    const { rerender } = render(
+      <DialogWithSession ticket={baseTicket} onClose={onClose} />
+    )
+    await user.click(screen.getByRole("button", { name: "Edit" }))
+    await user.type(screen.getByLabelText("Title"), "!")
+
     rerender(
       <DialogWithSession
         ticket={baseTicket}
         isSaving
-        saveError={null}
         onClose={onClose}
         onUpdateTicket={onUpdateTicket}
-        onClearSaveError={vi.fn()}
       />
     )
 
     expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled()
-    await user.keyboard("{Escape}")
-    expect(onClose).not.toHaveBeenCalled()
-  })
-
-  it("cancels an unchanged active edit on the first Escape when focus has moved to the Save button, and closes on the second", async () => {
-    const user = userEvent.setup()
-    const onClose = vi.fn()
-
-    render(
-      <DialogWithSession
-        ticket={baseTicket}
-        isSaving={false}
-        saveError={null}
-        onClose={onClose}
-        onUpdateTicket={vi.fn()}
-        onClearSaveError={vi.fn()}
-      />
-    )
-
-    await user.click(screen.getByRole("button", { name: "Edit description" }))
-    screen.getByRole("button", { name: "Save" }).focus()
-
-    await user.keyboard("{Escape}")
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled()
+    expect(screen.getByLabelText("Title")).toBeDisabled()
     expect(
-      screen.queryByLabelText("Ticket description")
-    ).not.toBeInTheDocument()
-    expect(onClose).not.toHaveBeenCalled()
-
-    await user.keyboard("{Escape}")
-    expect(onClose).toHaveBeenCalledTimes(1)
-  })
-
-  it("prompts before closing when description has unsaved edits, allows keeping or discarding, and clears prompt on further typing", async () => {
-    const user = userEvent.setup()
-    const onClose = vi.fn()
-    const props = {
-      isSaving: false,
-      saveError: null,
-      onClose,
-      onUpdateTicket: vi.fn(),
-      onClearSaveError: vi.fn(),
-    }
-
-    const { rerender } = render(
-      <DialogWithSession ticket={baseTicket} {...props} />
-    )
-
-    await user.click(screen.getByRole("button", { name: "Edit description" }))
-    const textarea = screen.getByLabelText("Ticket description")
-    await user.type(textarea, " with unsaved draft")
-
-    // Attempting to close shows the confirmation banner instead of closing
-    await user.click(screen.getByRole("button", { name: "Close" }))
-    expect(onClose).not.toHaveBeenCalled()
-    expect(screen.getByText("Unsaved description changes")).toBeInTheDocument()
-
-    // Pressing Escape while close prompt is shown keeps the "Discard & close" prompt
-    await user.keyboard("{Escape}")
-    expect(onClose).not.toHaveBeenCalled()
-    expect(
-      screen.getByRole("button", { name: "Discard & close" })
-    ).toBeInTheDocument()
-
-    // Keep editing dismisses the banner, preserves draft, and restores textarea focus
-    await user.click(screen.getByRole("button", { name: "Keep editing" }))
-    expect(
-      screen.queryByText("Unsaved description changes")
-    ).not.toBeInTheDocument()
-    expect(textarea).toHaveValue(
-      "Preserve original URL after sign-in with unsaved draft"
-    )
-    expect(textarea).toHaveFocus()
-
-    // Typing again after triggering the banner clears it automatically
-    await user.click(screen.getByRole("button", { name: "Close" }))
-    expect(screen.getByText("Unsaved description changes")).toBeInTheDocument()
-    await user.type(textarea, "!")
-    expect(
-      screen.queryByText("Unsaved description changes")
+      screen.queryByRole("button", { name: "Close" })
     ).not.toBeInTheDocument()
 
-    // Discard & close closes the dialog and resets edit mode
-    await user.click(screen.getByRole("button", { name: "Close" }))
-    await user.click(screen.getByRole("button", { name: "Discard & close" }))
-    expect(onClose).toHaveBeenCalledTimes(1)
-
-    rerender(<DialogWithSession ticket={null} {...props} />)
-    rerender(<DialogWithSession ticket={baseTicket} {...props} />)
-    expect(
-      await screen.findByRole("button", { name: "Edit description" })
-    ).toBeInTheDocument()
-  })
-
-  it("prompts on Escape and when switching to title while description is dirty", async () => {
-    const user = userEvent.setup()
-    const onClose = vi.fn()
-
-    render(
-      <DialogWithSession
-        ticket={baseTicket}
-        isSaving={false}
-        saveError={null}
-        onClose={onClose}
-        onUpdateTicket={vi.fn()}
-        onClearSaveError={vi.fn()}
-      />
-    )
-
-    // Escape inside textarea with dirty edits prompts instead of silently discarding
-    await user.click(screen.getByRole("button", { name: "Edit description" }))
-    await user.type(screen.getByLabelText("Ticket description"), " draft")
     await user.keyboard("{Escape}")
-    expect(screen.getByText("Unsaved description changes")).toBeInTheDocument()
-    expect(
-      screen.getByRole("button", { name: "Discard changes" })
-    ).toBeInTheDocument()
-    expect(onClose).not.toHaveBeenCalled()
-
-    // Clicking Close escalates the Escape prompt to Discard & close
-    await user.click(screen.getByRole("button", { name: "Close" }))
-    expect(
-      screen.getByRole("button", { name: "Discard & close" })
-    ).toBeInTheDocument()
-
-    // Escape when focus is on Save button with dirty edits prompts and Discard changes exits edit mode
-    await user.click(screen.getByRole("button", { name: "Keep editing" }))
-    screen.getByRole("button", { name: "Save" }).focus()
-    await user.keyboard("{Escape}")
-    await user.click(screen.getByRole("button", { name: "Discard changes" }))
-    expect(
-      screen.queryByLabelText("Ticket description")
-    ).not.toBeInTheDocument()
-    expect(onClose).not.toHaveBeenCalled()
-
-    expect(onClose).not.toHaveBeenCalled()
-  })
-
-  it("edits the title while the description draft stays open, like Jira", async () => {
-    const user = userEvent.setup()
-    const onUpdateTicket = vi.fn().mockResolvedValue({
-      ...baseTicket,
-      title: "Renamed",
+    fireEvent.keyDown(screen.getByLabelText("Description"), {
+      key: "Enter",
+      ctrlKey: true,
     })
+    expect(onClose).not.toHaveBeenCalled()
+    expect(onUpdateTicket).not.toHaveBeenCalled()
+    expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument()
+  })
+
+  it("disables Edit and status changes while saving", async () => {
+    const user = userEvent.setup()
+    const onUpdateTicket = vi.fn()
 
     render(
       <DialogWithSession
         ticket={baseTicket}
-        isSaving={false}
-        saveError={null}
-        onClose={vi.fn()}
+        isSaving
         onUpdateTicket={onUpdateTicket}
-        onClearSaveError={vi.fn()}
       />
     )
 
-    await user.click(screen.getByRole("button", { name: "Edit description" }))
-    await user.type(screen.getByLabelText("Ticket description"), " more")
-
-    // Opening the title does not prompt or close the description editor
-    await user.click(screen.getByRole("button", { name: "Fix login redirect" }))
-    expect(
-      screen.queryByText("Unsaved description changes")
-    ).not.toBeInTheDocument()
-    expect(screen.getByLabelText("Ticket title")).toBeInTheDocument()
-    expect(screen.getByLabelText("Ticket description")).toHaveValue(
-      "Preserve original URL after sign-in more"
-    )
-
-    // Saving the title keeps the description draft open
-    const titleInput = screen.getByLabelText("Ticket title")
-    await user.clear(titleInput)
-    await user.type(titleInput, "Renamed{Enter}")
-    expect(onUpdateTicket).toHaveBeenCalledWith("t-1", { title: "Renamed" })
-    expect(screen.queryByLabelText("Ticket title")).not.toBeInTheDocument()
-    expect(screen.getByLabelText("Ticket description")).toHaveValue(
-      "Preserve original URL after sign-in more"
-    )
-  })
-
-  it("resets edit mode when the dialog is closed while editing without changes", async () => {
-    const user = userEvent.setup()
-    const onClose = vi.fn()
-    const props = {
-      isSaving: false,
-      saveError: null,
-      onClose,
-      onUpdateTicket: vi.fn(),
-      onClearSaveError: vi.fn(),
-    }
-
-    const { rerender } = render(
-      <DialogWithSession ticket={baseTicket} {...props} />
-    )
-
-    await user.click(screen.getByRole("button", { name: "Edit description" }))
-    await user.click(screen.getByRole("button", { name: "Close" }))
-    expect(onClose).toHaveBeenCalledTimes(1)
-
-    rerender(<DialogWithSession ticket={null} {...props} />)
-    rerender(<DialogWithSession ticket={baseTicket} {...props} />)
-
-    expect(
-      await screen.findByRole("button", { name: "Edit description" })
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByLabelText("Ticket description")
-    ).not.toBeInTheDocument()
-  })
-
-  it("closes dialog on Escape when not editing and on close button click", async () => {
-    const user = userEvent.setup()
-    const onClose = vi.fn()
-
-    render(
-      <DialogWithSession
-        ticket={baseTicket}
-        isSaving={false}
-        saveError={null}
-        onClose={onClose}
-        onUpdateTicket={vi.fn()}
-        onClearSaveError={vi.fn()}
-      />
-    )
-
+    expect(screen.getByRole("button", { name: "Edit" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled()
     await user.keyboard("{Escape}")
-    expect(onClose).toHaveBeenCalledTimes(1)
-
-    await user.click(screen.getByRole("button", { name: "Close" }))
-    expect(onClose).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole("dialog")).toBeVisible()
   })
 })

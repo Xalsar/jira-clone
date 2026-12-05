@@ -4,13 +4,12 @@ import type { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { AlertCircle } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
 import type { Ticket } from "@/src/lib/api/generated/model"
 
-import type { TicketEditSession } from "../hooks/use-ticket-edit-session"
-import { InlineDescriptionEditor } from "./inline-description-editor"
-import { InlineTitleEditor } from "./inline-title-editor"
-import { TicketStatusField } from "./ticket-status-field"
+import type { TicketEditSession } from "../hooks/use-ticket-edit-form"
+import { TicketDetailView } from "./ticket-detail-view"
+import { TicketEditForm } from "./ticket-edit-form"
 import { TicketTimestamps } from "./ticket-timestamps"
 import { UnsavedChangesAlert } from "./unsaved-changes-alert"
 
@@ -19,6 +18,7 @@ export interface TicketDetailDialogProps {
   isSaving: boolean
   saveError: string | null
   editSession: TicketEditSession
+  onClearSaveError: () => void
 }
 
 export function TicketDetailDialog({
@@ -26,6 +26,7 @@ export function TicketDetailDialog({
   isSaving,
   saveError,
   editSession,
+  onClearSaveError,
 }: TicketDetailDialogProps) {
   function handleOpenChange(
     nextOpen: boolean,
@@ -42,63 +43,57 @@ export function TicketDetailDialog({
     }
   }
 
+  const saveErrorAlert = saveError ? (
+    <Alert variant="destructive">
+      <AlertCircle aria-hidden="true" />
+      <AlertTitle>Could not update ticket</AlertTitle>
+      <AlertDescription>{saveError}</AlertDescription>
+    </Alert>
+  ) : null
+
   return (
     <Dialog open={Boolean(ticket)} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-lg" showCloseButton={!isSaving}>
         {ticket ? (
           <div className="flex flex-col gap-5">
-            <DialogHeader className="pr-8">
-              <InlineTitleEditor
-                title={ticket.title}
-                isEditing={editSession.isEditingTitle}
+            {editSession.isEditing ? (
+              <TicketEditForm
+                ticket={ticket}
+                form={editSession.form}
                 isSaving={isSaving}
-                onStartEdit={() => editSession.startEdit("title")}
-                onCancelEdit={() => editSession.cancelEdit("title")}
-                onSave={editSession.saveTitle}
-                onClearSaveError={editSession.clearError}
+                onSubmit={editSession.submit}
+                onCancel={editSession.requestCancel}
+                onClearSaveError={onClearSaveError}
+                alerts={
+                  <>
+                    {editSession.pendingDiscard ? (
+                      <UnsavedChangesAlert
+                        intent={editSession.pendingDiscard}
+                        disabled={isSaving}
+                        onKeepEditing={editSession.keepEditing}
+                        onDiscard={editSession.confirmDiscard}
+                      />
+                    ) : null}
+                    {saveErrorAlert}
+                  </>
+                }
               />
-            </DialogHeader>
-
-            <TicketStatusField
-              status={ticket.status}
-              disabled={isSaving}
-              onChange={editSession.changeStatus}
-            />
-
-            <InlineDescriptionEditor
-              description={ticket.description}
-              isEditing={editSession.isEditingDescription}
-              isSaving={isSaving}
-              textareaRef={editSession.descriptionTextareaRef}
-              onStartEdit={() => editSession.startEdit("description")}
-              onCancelEdit={() => editSession.cancelEdit("description")}
-              onRequestCancel={editSession.requestCancelDescription}
-              onDirtyChange={editSession.setDescriptionDirty}
-              onSave={editSession.saveDescription}
-              onClearSaveError={editSession.clearError}
-            />
-
-            {editSession.pendingDiscard ? (
-              <UnsavedChangesAlert
-                intent={editSession.pendingDiscard}
-                disabled={isSaving}
-                onKeepEditing={editSession.keepEditing}
-                onDiscard={editSession.confirmDiscard}
-              />
-            ) : null}
-
-            {saveError ? (
-              <Alert variant="destructive">
-                <AlertCircle aria-hidden="true" />
-                <AlertTitle>Could not update ticket</AlertTitle>
-                <AlertDescription>{saveError}</AlertDescription>
-              </Alert>
-            ) : null}
-
-            <TicketTimestamps
-              createdAt={ticket.createdAt}
-              updatedAt={ticket.updatedAt}
-            />
+            ) : (
+              <>
+                <TicketDetailView
+                  ticket={ticket}
+                  isSaving={isSaving}
+                  onStartEdit={editSession.startEdit}
+                  onChangeStatus={editSession.changeStatus}
+                />
+                {saveErrorAlert}
+                {/* Edit mode ends in a full-bleed footer, so timestamps are view-only. */}
+                <TicketTimestamps
+                  createdAt={ticket.createdAt}
+                  updatedAt={ticket.updatedAt}
+                />
+              </>
+            )}
           </div>
         ) : null}
       </DialogContent>
