@@ -27,32 +27,8 @@ export function TicketDetailView({
 }: TicketDetailViewProps) {
   return (
     <>
-      <DialogHeader className="flex-row items-start justify-between gap-3 pr-8">
-        <DialogTitle className="leading-snug">{ticket.title}</DialogTitle>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isSaving || isConfirmingDelete}
-            onClick={onStartEdit}
-          >
-            <Pencil data-icon="inline-start" aria-hidden="true" />
-            Edit
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Delete ticket"
-            title="Delete ticket"
-            disabled={isSaving || isConfirmingDelete}
-            onClick={onRequestDelete}
-            className="text-muted-foreground hover:text-destructive"
-          >
-            <Trash2 aria-hidden="true" />
-          </Button>
-        </div>
+      <DialogHeader>
+        <DialogTitle className="pr-8 leading-snug">{ticket.title}</DialogTitle>
       </DialogHeader>
 
       <TicketStatusField
@@ -71,6 +47,32 @@ export function TicketDetailView({
           <p className="text-sm text-muted-foreground">No description.</p>
         )}
       </Field>
+
+      {/* Actions sit bottom-right, where edit mode's Cancel / Save appear. */}
+      <div className="flex items-center justify-end gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-label="Delete ticket"
+          disabled={isSaving || isConfirmingDelete}
+          onClick={onRequestDelete}
+          className="text-muted-foreground hover:text-destructive"
+        >
+          <Trash2 data-icon="inline-start" aria-hidden="true" />
+          Delete
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={isSaving || isConfirmingDelete}
+          onClick={onStartEdit}
+        >
+          <Pencil data-icon="inline-start" aria-hidden="true" />
+          Edit
+        </Button>
+      </div>
     </>
   )
 }
