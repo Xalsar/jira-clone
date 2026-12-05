@@ -12,9 +12,12 @@ import type {
 
 const POSITION_DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
-async function generateTopPosition(status: TicketStatus): Promise<string> {
+async function generateTopPosition(
+  ownerId: string,
+  status: TicketStatus
+): Promise<string> {
   const firstInColumn = await prisma.ticket.findFirst({
-    where: { status },
+    where: { ownerId, status },
     orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     select: { position: true },
   })
@@ -26,16 +29,22 @@ async function generateTopPosition(status: TicketStatus): Promise<string> {
   )
 }
 
-export async function listTickets(): Promise<Ticket[]> {
+// Every query is scoped by ownerId: tickets are private to their owner, and
+// another user's ticket is indistinguishable from a missing one.
+export async function listTickets(ownerId: string): Promise<Ticket[]> {
   const rows = await prisma.ticket.findMany({
+    where: { ownerId },
     orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   })
 
   return rows.map(toTicketDto)
 }
 
-export async function createTicket(input: CreateTicket): Promise<Ticket> {
-  const position = await generateTopPosition(input.status)
+export async function createTicket(
+  ownerId: string,
+  input: CreateTicket
+): Promise<Ticket> {
+  const position = await generateTopPosition(ownerId, input.status)
 
   const row = await prisma.ticket.create({
     data: {
@@ -43,6 +52,7 @@ export async function createTicket(input: CreateTicket): Promise<Ticket> {
       description: input.description ?? null,
       status: input.status,
       position,
+      ownerId,
     },
   })
 
@@ -50,11 +60,12 @@ export async function createTicket(input: CreateTicket): Promise<Ticket> {
 }
 
 export async function moveTicket(
+  ownerId: string,
   id: string,
   input: MoveTicket
 ): Promise<Ticket | null> {
   const [row] = await prisma.ticket.updateManyAndReturn({
-    where: { id },
+    where: { id, ownerId },
     data: {
       status: input.status,
       position: input.position,
@@ -65,10 +76,13 @@ export async function moveTicket(
 }
 
 export async function updateTicket(
+  ownerId: string,
   id: string,
   input: UpdateTicket
 ): Promise<Ticket | null> {
-  const existing = await prisma.ticket.findUnique({ where: { id } })
+  const existing = await prisma.ticket.findUnique({
+    where: { id, ownerId },
+  })
   if (!existing) {
     return null
   }
@@ -89,19 +103,22 @@ export async function updateTicket(
     ...fields,
     ...(statusChanged && {
       status,
-      position: await generateTopPosition(status),
+      position: await generateTopPosition(ownerId, status),
     }),
   }
 
   const [row] = await prisma.ticket.updateManyAndReturn({
-    where: { id },
+    where: { id, ownerId },
     data,
   })
 
   return row ? toTicketDto(row) : null
 }
 
-export async function deleteTicket(id: string): Promise<boolean> {
-  const { count } = await prisma.ticket.deleteMany({ where: { id } })
+export async function deleteTicket(
+  ownerId: string,
+  id: string
+): Promise<boolean> {
+  const { count } = await prisma.ticket.deleteMany({ where: { id, ownerId } })
   return count > 0
 }

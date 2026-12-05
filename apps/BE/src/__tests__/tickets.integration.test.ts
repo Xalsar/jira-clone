@@ -99,6 +99,7 @@ describe("GET /tickets", () => {
         position: "i0",
         createdAt: timestamp,
         updatedAt: timestamp,
+        ownerId: "user-1",
       },
     ])
 
@@ -160,6 +161,7 @@ describe("POST /tickets", () => {
       position: "i0",
       createdAt: timestamp,
       updatedAt: timestamp,
+      ownerId: "user-1",
     })
 
     const res = await app.request("/tickets", {
@@ -229,6 +231,7 @@ describe("PATCH /tickets/:id/move", () => {
         position: "i0i",
         createdAt,
         updatedAt,
+        ownerId: "user-1",
       },
     ])
 
@@ -316,6 +319,7 @@ describe("PATCH /tickets/:id", () => {
       position: "i0",
       createdAt,
       updatedAt: createdAt,
+      ownerId: "user-1",
     })
     updateManyAndReturnMock.mockResolvedValue([
       {
@@ -326,6 +330,7 @@ describe("PATCH /tickets/:id", () => {
         position: "i0",
         createdAt,
         updatedAt,
+        ownerId: "user-1",
       },
     ])
 
@@ -404,7 +409,9 @@ describe("DELETE /tickets/:id", () => {
 
     expect(res.status).toBe(204)
     await expect(res.text()).resolves.toBe("")
-    expect(deleteManyMock).toHaveBeenCalledWith({ where: { id: "seed-1" } })
+    expect(deleteManyMock).toHaveBeenCalledWith({
+      where: { id: "seed-1", ownerId: "user-1" },
+    })
   })
 
   it("returns 404 when the ticket does not exist", async () => {
@@ -414,5 +421,98 @@ describe("DELETE /tickets/:id", () => {
 
     expect(res.status).toBe(404)
     await expect(res.json()).resolves.toEqual({ error: "Ticket not found" })
+  })
+})
+
+describe("ticket ownership", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    authMocks.getSession.mockResolvedValue({ user: { id: "user-2" } })
+  })
+
+  it("lists only the session user's tickets", async () => {
+    findManyMock.mockResolvedValue([])
+
+    const res = await app.request("/tickets")
+
+    expect(res.status).toBe(200)
+    expect(findManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { ownerId: "user-2" } })
+    )
+  })
+
+  it("creates tickets owned by the session user", async () => {
+    const timestamp = new Date("2026-12-01T12:00:00.000Z")
+    findFirstMock.mockResolvedValue(null)
+    createMock.mockResolvedValue({
+      id: "ticket-new",
+      title: "Mine",
+      description: null,
+      status: "TODO",
+      position: "a0",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      ownerId: "user-2",
+    })
+
+    const res = await app.request("/tickets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Mine", status: "TODO" }),
+    })
+
+    expect(res.status).toBe(201)
+    expect(findFirstMock).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { ownerId: "user-2", status: "TODO" } })
+    )
+    expect(createMock).toHaveBeenCalledWith({
+      data: expect.objectContaining({ ownerId: "user-2" }),
+    })
+  })
+
+  it("returns 404 when moving another user's ticket", async () => {
+    updateManyAndReturnMock.mockResolvedValue([])
+
+    const res = await app.request("/tickets/someone-elses/move", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "DONE", position: "i0" }),
+    })
+
+    expect(res.status).toBe(404)
+    expect(updateManyAndReturnMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "someone-elses", ownerId: "user-2" },
+      })
+    )
+  })
+
+  it("returns 404 when updating another user's ticket", async () => {
+    findUniqueMock.mockResolvedValue(null)
+
+    const res = await app.request("/tickets/someone-elses", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Hijacked" }),
+    })
+
+    expect(res.status).toBe(404)
+    expect(findUniqueMock).toHaveBeenCalledWith({
+      where: { id: "someone-elses", ownerId: "user-2" },
+    })
+    expect(updateManyAndReturnMock).not.toHaveBeenCalled()
+  })
+
+  it("returns 404 when deleting another user's ticket", async () => {
+    deleteManyMock.mockResolvedValue({ count: 0 })
+
+    const res = await app.request("/tickets/someone-elses", {
+      method: "DELETE",
+    })
+
+    expect(res.status).toBe(404)
+    expect(deleteManyMock).toHaveBeenCalledWith({
+      where: { id: "someone-elses", ownerId: "user-2" },
+    })
   })
 })

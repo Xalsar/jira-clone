@@ -34,7 +34,7 @@ describe("ticketService.listTickets", () => {
     vi.clearAllMocks()
   })
 
-  it("queries tickets ordered by position, createdAt, and id and serializes dates", async () => {
+  it("queries the owner's tickets ordered by position, createdAt, and id and serializes dates", async () => {
     const createdAt = new Date("2026-11-29T10:00:00.000Z")
     const updatedAt = new Date("2026-11-29T11:30:00.000Z")
 
@@ -47,6 +47,7 @@ describe("ticketService.listTickets", () => {
         position: "i0",
         createdAt,
         updatedAt,
+        ownerId: "user-1",
       },
       {
         id: "t-2",
@@ -56,12 +57,14 @@ describe("ticketService.listTickets", () => {
         position: "i0",
         createdAt,
         updatedAt,
+        ownerId: "user-1",
       },
     ])
 
-    const result = await listTickets()
+    const result = await listTickets("user-1")
 
     expect(findManyMock).toHaveBeenCalledWith({
+      where: { ownerId: "user-1" },
       orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     })
     expect(result).toEqual([
@@ -105,16 +108,17 @@ describe("ticketService.createTicket", () => {
       position: "hz",
       createdAt,
       updatedAt,
+      ownerId: "user-1",
     })
 
-    const result = await createTicket({
+    const result = await createTicket("user-1", {
       title: "New ticket",
       description: "Details",
       status: "IN_PROGRESS",
     })
 
     expect(findFirstMock).toHaveBeenCalledWith({
-      where: { status: "IN_PROGRESS" },
+      where: { ownerId: "user-1", status: "IN_PROGRESS" },
       orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
       select: { position: true },
     })
@@ -124,6 +128,7 @@ describe("ticketService.createTicket", () => {
         description: "Details",
         status: "IN_PROGRESS",
         position: "hz",
+        ownerId: "user-1",
       },
     })
     expect(result).toEqual({
@@ -149,9 +154,10 @@ describe("ticketService.createTicket", () => {
       position: "i0",
       createdAt: timestamp,
       updatedAt: timestamp,
+      ownerId: "user-1",
     })
 
-    const result = await createTicket({
+    const result = await createTicket("user-1", {
       title: "First in column",
       status: "TODO",
     })
@@ -162,6 +168,7 @@ describe("ticketService.createTicket", () => {
         description: null,
         status: "TODO",
         position: "i0",
+        ownerId: "user-1",
       },
     })
     expect(result.description).toBeNull()
@@ -186,16 +193,17 @@ describe("ticketService.moveTicket", () => {
         position: "i0i",
         createdAt,
         updatedAt,
+        ownerId: "user-1",
       },
     ])
 
-    const result = await moveTicket("t-1", {
+    const result = await moveTicket("user-1", "t-1", {
       status: "IN_PROGRESS",
       position: "i0i",
     })
 
     expect(updateManyAndReturnMock).toHaveBeenCalledWith({
-      where: { id: "t-1" },
+      where: { id: "t-1", ownerId: "user-1" },
       data: { status: "IN_PROGRESS", position: "i0i" },
     })
     expect(result).toEqual({
@@ -212,7 +220,7 @@ describe("ticketService.moveTicket", () => {
   it("returns null when no matching ticket exists", async () => {
     updateManyAndReturnMock.mockResolvedValue([])
 
-    const result = await moveTicket("missing-id", {
+    const result = await moveTicket("user-1", "missing-id", {
       status: "DONE",
       position: "i0",
     })
@@ -238,6 +246,7 @@ describe("ticketService.updateTicket", () => {
       position: "i0",
       createdAt,
       updatedAt: createdAt,
+      ownerId: "user-1",
     })
     updateManyAndReturnMock.mockResolvedValue([
       {
@@ -248,16 +257,17 @@ describe("ticketService.updateTicket", () => {
         position: "i0",
         createdAt,
         updatedAt,
+        ownerId: "user-1",
       },
     ])
 
-    const result = await updateTicket("t-1", {
+    const result = await updateTicket("user-1", "t-1", {
       title: "New title",
       description: null,
     })
 
     expect(updateManyAndReturnMock).toHaveBeenCalledWith({
-      where: { id: "t-1" },
+      where: { id: "t-1", ownerId: "user-1" },
       data: {
         title: "New title",
         description: null,
@@ -286,6 +296,7 @@ describe("ticketService.updateTicket", () => {
       position: "i1",
       createdAt,
       updatedAt: createdAt,
+      ownerId: "user-1",
     })
     findFirstMock.mockResolvedValue({ position: "i0" } as never)
     updateManyAndReturnMock.mockResolvedValue([
@@ -297,21 +308,22 @@ describe("ticketService.updateTicket", () => {
         position: "hz",
         createdAt,
         updatedAt,
+        ownerId: "user-1",
       },
     ])
 
-    const result = await updateTicket("t-1", {
+    const result = await updateTicket("user-1", "t-1", {
       description: "Added notes",
       status: "IN_PROGRESS",
     })
 
     expect(findFirstMock).toHaveBeenCalledWith({
-      where: { status: "IN_PROGRESS" },
+      where: { ownerId: "user-1", status: "IN_PROGRESS" },
       orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
       select: { position: true },
     })
     expect(updateManyAndReturnMock).toHaveBeenCalledWith({
-      where: { id: "t-1" },
+      where: { id: "t-1", ownerId: "user-1" },
       data: {
         description: "Added notes",
         status: "IN_PROGRESS",
@@ -333,9 +345,10 @@ describe("ticketService.updateTicket", () => {
       position: "i0",
       createdAt: timestamp,
       updatedAt: timestamp,
+      ownerId: "user-1",
     })
 
-    const result = await updateTicket("t-1", { status: "TODO" })
+    const result = await updateTicket("user-1", "t-1", { status: "TODO" })
 
     expect(findFirstMock).not.toHaveBeenCalled()
     expect(updateManyAndReturnMock).not.toHaveBeenCalled()
@@ -352,7 +365,9 @@ describe("ticketService.updateTicket", () => {
 
   it("returns null when the ticket does not exist or disappears before update", async () => {
     findUniqueMock.mockResolvedValue(null)
-    expect(await updateTicket("missing-id", { title: "Updated" })).toBeNull()
+    expect(
+      await updateTicket("user-1", "missing-id", { title: "Updated" })
+    ).toBeNull()
     expect(updateManyAndReturnMock).not.toHaveBeenCalled()
 
     const timestamp = new Date("2026-11-29T10:00:00.000Z")
@@ -364,9 +379,12 @@ describe("ticketService.updateTicket", () => {
       position: "i0",
       createdAt: timestamp,
       updatedAt: timestamp,
+      ownerId: "user-1",
     })
     updateManyAndReturnMock.mockResolvedValue([])
-    expect(await updateTicket("t-gone", { title: "Updated" })).toBeNull()
+    expect(
+      await updateTicket("user-1", "t-gone", { title: "Updated" })
+    ).toBeNull()
   })
 })
 
@@ -377,10 +395,12 @@ describe("ticketService.deleteTicket", () => {
 
   it("deletes the ticket by id and reports whether it existed", async () => {
     deleteManyMock.mockResolvedValue({ count: 1 })
-    expect(await deleteTicket("t-1")).toBe(true)
-    expect(deleteManyMock).toHaveBeenCalledWith({ where: { id: "t-1" } })
+    expect(await deleteTicket("user-1", "t-1")).toBe(true)
+    expect(deleteManyMock).toHaveBeenCalledWith({
+      where: { id: "t-1", ownerId: "user-1" },
+    })
 
     deleteManyMock.mockResolvedValue({ count: 0 })
-    expect(await deleteTicket("missing-id")).toBe(false)
+    expect(await deleteTicket("user-1", "missing-id")).toBe(false)
   })
 })

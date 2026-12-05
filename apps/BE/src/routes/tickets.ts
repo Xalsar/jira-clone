@@ -15,8 +15,9 @@ import {
   moveTicket,
   updateTicket,
 } from "../services/ticketService.js"
+import type { AuthVariables } from "../middleware/requireAuth.js"
 
-export const ticketsRouter = new OpenAPIHono()
+export const ticketsRouter = new OpenAPIHono<{ Variables: AuthVariables }>()
 
 const listTicketsRoute = createRoute({
   method: "get",
@@ -43,7 +44,7 @@ const listTicketsRoute = createRoute({
 })
 
 ticketsRouter.openapi(listTicketsRoute, async (c) => {
-  const tickets = await listTickets()
+  const tickets = await listTickets(c.get("userId"))
   return c.json(tickets, 200)
 })
 
@@ -83,7 +84,7 @@ const createTicketRoute = createRoute({
 
 ticketsRouter.openapi(createTicketRoute, async (c) => {
   const payload = c.req.valid("json")
-  const ticket = await createTicket(payload)
+  const ticket = await createTicket(c.get("userId"), payload)
   return c.json(ticket, 201)
 })
 
@@ -134,7 +135,7 @@ ticketsRouter.openapi(moveTicketRoute, async (c) => {
   const { id } = c.req.valid("param")
   const payload = c.req.valid("json")
 
-  const ticket = await moveTicket(id, payload)
+  const ticket = await moveTicket(c.get("userId"), id, payload)
   if (!ticket) {
     return c.json({ error: "Ticket not found" }, 404)
   }
@@ -189,7 +190,7 @@ ticketsRouter.openapi(updateTicketRoute, async (c) => {
   const { id } = c.req.valid("param")
   const payload = c.req.valid("json")
 
-  const ticket = await updateTicket(id, payload)
+  const ticket = await updateTicket(c.get("userId"), id, payload)
   if (!ticket) {
     return c.json({ error: "Ticket not found" }, 404)
   }
@@ -230,7 +231,7 @@ const deleteTicketRoute = createRoute({
 ticketsRouter.openapi(deleteTicketRoute, async (c) => {
   const { id } = c.req.valid("param")
 
-  const deleted = await deleteTicket(id)
+  const deleted = await deleteTicket(c.get("userId"), id)
   if (!deleted) {
     return c.json({ error: "Ticket not found" }, 404)
   }

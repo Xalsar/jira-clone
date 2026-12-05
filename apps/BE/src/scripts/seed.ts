@@ -84,7 +84,21 @@ function buildSeedTicketsWithPositions() {
 }
 
 async function main() {
-  const tickets = buildSeedTicketsWithPositions()
+  // Tickets must have an owner; seed them for the oldest existing user.
+  const owner = await prisma.user.findFirst({
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { id: true, email: true },
+  })
+  if (!owner) {
+    throw new Error(
+      "No users found. Sign up in the app first, then re-run the seed."
+    )
+  }
+
+  const tickets = buildSeedTicketsWithPositions().map((ticket) => ({
+    ...ticket,
+    ownerId: owner.id,
+  }))
 
   for (const ticket of tickets) {
     await prisma.ticket.upsert({
@@ -94,12 +108,13 @@ async function main() {
         description: ticket.description,
         status: ticket.status,
         position: ticket.position,
+        ownerId: ticket.ownerId,
       },
       create: ticket,
     })
   }
 
-  console.log(`Seeded ${tickets.length} tickets.`)
+  console.log(`Seeded ${tickets.length} tickets for ${owner.email}.`)
 }
 
 try {

@@ -12,6 +12,7 @@ describe("toTicketDto", () => {
       position: "i0",
       createdAt: new Date("2026-11-29T10:00:00.000Z"),
       updatedAt: new Date("2026-11-30T15:30:00.000Z"),
+      ownerId: "user-1",
     })
 
     expect(dto).toEqual({
@@ -34,6 +35,7 @@ describe("toTicketDto", () => {
       position: "i1",
       createdAt: new Date("2026-11-29T10:00:00.000Z"),
       updatedAt: new Date("2026-11-29T10:00:00.000Z"),
+      ownerId: "user-1",
     })
 
     expect(dto.description).toBeNull()

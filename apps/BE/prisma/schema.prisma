@@ -21,8 +21,10 @@ model Ticket {
   position    String
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+  ownerId     String
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
-  @@index([status, position])
+  @@index([ownerId, status, position])
 }
 
 model User {
@@ -35,6 +37,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  tickets       Ticket[]
 
   @@unique([email])
   @@map("user")
