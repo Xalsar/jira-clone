@@ -11,12 +11,14 @@ const nextConfig: NextConfig = {
   async rewrites() {
     const backendUrl = process.env.BACKEND_URL
     if (!backendUrl) return []
+    // `:path+` (not `:path*`): an empty `:path*` would also match "/tickets"
+    // and forward it as "/tickets/", which the BE does not route.
     return [
-      "/api/auth/:path*",
-      "/tickets/:path*",
+      "/api/auth/:path+",
       "/tickets",
-      "/labels/:path*",
+      "/tickets/:path+",
       "/labels",
+      "/labels/:path+",
     ].map((source) => ({ source, destination: `${backendUrl}${source}` }))
   },
 }
