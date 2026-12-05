@@ -74,14 +74,23 @@ export async function updateTicket(
   }
 
   const { status, ...fields } = input
-  const statusUpdate =
-    status && status !== existing.status
-      ? { status, position: await generateTopPosition(status) }
-      : {}
+  const statusChanged = status !== undefined && status !== existing.status
+  const hasFieldUpdates = Object.values(fields).some(
+    (value) => value !== undefined
+  )
 
-  const data = { ...fields, ...statusUpdate }
-  if (Object.values(data).every((value) => value === undefined)) {
+  // Schema guarantees at least one field; the only no-op left is
+  // re-sending the ticket's current status.
+  if (!statusChanged && !hasFieldUpdates) {
     return toTicketDto(existing)
+  }
+
+  const data = {
+    ...fields,
+    ...(statusChanged && {
+      status,
+      position: await generateTopPosition(status),
+    }),
   }
 
   const [row] = await prisma.ticket.updateManyAndReturn({
