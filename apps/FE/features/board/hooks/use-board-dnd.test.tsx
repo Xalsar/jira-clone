@@ -2,15 +2,10 @@ import { act, renderHook } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { DragEndEvent, DragOverEvent, DragStartEvent } from "@dnd-kit/core"
 
-vi.mock("@dnd-kit/core", () => ({
-  KeyboardSensor: vi.fn(),
-  PointerSensor: vi.fn(),
-  useSensor: vi.fn((sensor, options) => ({ sensor, options })),
-  useSensors: vi.fn((...sensors) => sensors),
-}))
+const boardSensors = [{ sensor: "pointer" }, { sensor: "keyboard" }]
 
-vi.mock("@dnd-kit/sortable", () => ({
-  sortableKeyboardCoordinates: vi.fn(),
+vi.mock("./use-board-sensors", () => ({
+  useBoardSensors: vi.fn(() => boardSensors),
 }))
 
 vi.mock("@/src/lib/api/generated/client", () => ({
@@ -21,14 +16,6 @@ vi.mock("./use-move-ticket", () => ({
   useMoveTicket: vi.fn(),
 }))
 
-import {
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core"
-import { sortableKeyboardCoordinates } from "@dnd-kit/sortable"
-
 import { useGetTickets } from "@/src/lib/api/generated/client"
 import type { Ticket } from "@/src/lib/api/generated/model"
 
@@ -37,8 +24,6 @@ import { useMoveTicket } from "./use-move-ticket"
 
 const useGetTicketsMock = vi.mocked(useGetTickets)
 const useMoveTicketMock = vi.mocked(useMoveTicket)
-const useSensorMock = vi.mocked(useSensor)
-const useSensorsMock = vi.mocked(useSensors)
 
 const sampleTickets: Ticket[] = [
   {
@@ -129,17 +114,10 @@ describe("useBoardDnd", () => {
     } as unknown as ReturnType<typeof useGetTickets>)
   })
 
-  it("configures pointer and sortable keyboard sensors", () => {
+  it("exposes the board sensors", () => {
     const { result } = renderHook(() => useBoardDnd())
 
-    expect(useSensorMock).toHaveBeenCalledWith(PointerSensor, {
-      activationConstraint: { distance: 6 },
-    })
-    expect(useSensorMock).toHaveBeenCalledWith(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-    expect(useSensorsMock).toHaveBeenCalledTimes(1)
-    expect(result.current.sensors).toHaveLength(2)
+    expect(result.current.sensors).toBe(boardSensors)
   })
 
   it("tracks activeTicket on drag start and clears draft state on cancel", () => {
