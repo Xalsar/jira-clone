@@ -38,3 +38,6 @@ app.route("/tickets", ticketsRouter)
 
 app.use("/labels/*", requireAuth)
 app.route("/labels", labelsRouter)
+
+// Vercel's Hono preset serves the entrypoint's default export as a function.
+export default app
